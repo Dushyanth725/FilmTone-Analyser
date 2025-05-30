@@ -118,20 +118,35 @@ def home():
         recommended_movies = []
         if liked_movies:
             # Use the last few liked movies to generate recommendations
-            recent_likes = liked_movies[-3:]  # Last 3 liked movies
+            recent_likes = liked_movies[-5:]  # Last 5 liked movies
             for movie in recent_likes:
                 similar_movies = tmdb_service.get_similar_movies(movie['movie_id'])
                 if similar_movies:
-                    recommended_movies.extend(similar_movies[:2])  # Add 2 similar movies per liked movie
+                    recommended_movies.extend(similar_movies[:3])  # Add 3 similar movies per liked movie
         
-        # Remove duplicates and limit to 10
+        # If no personalized recommendations, get genre-based recommendations
+        if not recommended_movies and trending_movies:
+            # Get popular genres from trending movies
+            popular_genres = []
+            for movie in trending_movies[:5]:
+                if movie.get('genre_ids'):
+                    popular_genres.extend(movie['genre_ids'])
+            
+            if popular_genres:
+                # Get most common genres
+                from collections import Counter
+                common_genres = [genre for genre, count in Counter(popular_genres).most_common(3)]
+                genre_movies = tmdb_service.get_movies_by_genre(common_genres)
+                recommended_movies.extend(genre_movies[:15])
+        
+        # Remove duplicates and limit to 15
         seen_ids = set()
         unique_recommendations = []
         for movie in recommended_movies:
-            if movie['id'] not in seen_ids:
+            if movie.get('id') and movie['id'] not in seen_ids:
                 seen_ids.add(movie['id'])
                 unique_recommendations.append(movie)
-                if len(unique_recommendations) >= 10:
+                if len(unique_recommendations) >= 15:
                     break
         
         return render_template('home.html',

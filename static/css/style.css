@@ -670,11 +670,28 @@ body {
 /* Responsive Design */
 @media (max-width: 768px) {
     .hero-slide {
-        height: 300px;
+        height: 250px;
     }
     
     .hero-title {
-        font-size: 1.5rem;
+        font-size: 1.3rem;
+    }
+    
+    .hero-content {
+        padding: 1rem;
+    }
+    
+    .hero-overview {
+        font-size: 0.9rem;
+    }
+    
+    .hero-actions {
+        gap: 0.5rem;
+    }
+    
+    .hero-actions .btn {
+        font-size: 0.9rem;
+        padding: 0.5rem 1rem;
     }
     
     .target-movie-info {
@@ -701,9 +718,7 @@ body {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         gap: 1rem;
     }
-}
-
-@media (max-width: 480px) {
+    
     .movie-poster {
         width: 140px;
     }
@@ -712,17 +727,84 @@ body {
         height: 210px;
     }
     
-    .results-grid, .watchlist-grid {
-        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    .nav-container {
+        padding: 0.8rem 0;
+    }
+    
+    .nav-item {
+        padding: 0.3rem;
+    }
+    
+    .nav-item i {
+        font-size: 1.1rem;
+    }
+    
+    .nav-item span {
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-slide {
+        height: 200px;
+    }
+    
+    .hero-title {
+        font-size: 1.1rem;
     }
     
     .hero-content {
-        padding: 1rem;
+        padding: 0.8rem;
+    }
+    
+    .hero-overview {
+        font-size: 0.8rem;
+        margin-bottom: 1rem;
+    }
+    
+    .hero-actions .btn {
+        font-size: 0.8rem;
+        padding: 0.4rem 0.8rem;
+    }
+    
+    .movie-poster {
+        width: 120px;
+    }
+    
+    .movie-poster img {
+        height: 180px;
+    }
+    
+    .results-grid, .watchlist-grid {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 0.8rem;
+        padding: 0 0.5rem;
     }
     
     .target-movie-poster img {
-        width: 120px;
-        height: 180px;
+        width: 100px;
+        height: 150px;
+    }
+    
+    .auth-card {
+        margin: 0.5rem;
+        padding: 1.5rem 1rem;
+    }
+    
+    .auth-header .comic-title {
+        font-size: 2rem;
+    }
+    
+    .section-title {
+        font-size: 1.2rem;
+    }
+    
+    .movie-sections {
+        padding: 0 0.5rem;
+    }
+    
+    .search-form-container, .recommend-form-container {
+        padding: 0 0.5rem;
     }
 }
 

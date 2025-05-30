@@ -11,7 +11,7 @@ class GeminiService:
         self.model = genai.GenerativeModel('gemini-1.5-flash')
     
     def analyze_movie_mood(self, movie_data: Dict) -> Dict:
-        """Analyze a movie's mood and emotional characteristics using Gemini AI"""
+        """Analyze a movie's mood and emotional characteristics"""
         try:
             # Prepare movie information for analysis
             movie_info = {
@@ -26,22 +26,35 @@ class GeminiService:
             
             prompt = self._create_mood_analysis_prompt(movie_info)
             
-            response = self.model.generate_content(prompt)
-            
-            if response and response.text:
-                try:
-                    # Parse the JSON response
-                    analysis = json.loads(response.text)
-                    return analysis
-                except json.JSONDecodeError:
-                    # If JSON parsing fails, create a basic analysis
+            try:
+                response = self.model.generate_content(prompt)
+                
+                if response and response.text:
+                    # Clean the response text
+                    response_text = response.text.strip()
+                    
+                    # Try to extract JSON from the response
+                    if response_text.startswith('```json'):
+                        response_text = response_text.replace('```json', '').replace('```', '').strip()
+                    elif response_text.startswith('```'):
+                        response_text = response_text.replace('```', '').strip()
+                    
+                    try:
+                        analysis = json.loads(response_text)
+                        return analysis
+                    except json.JSONDecodeError:
+                        # If JSON parsing fails, create a basic analysis
+                        logging.warning("Failed to parse Gemini response as JSON")
+                        return self._create_fallback_analysis(movie_info)
+                else:
                     return self._create_fallback_analysis(movie_info)
-            else:
+            except Exception as gemini_error:
+                logging.error(f"Gemini API error: {gemini_error}")
                 return self._create_fallback_analysis(movie_info)
                 
         except Exception as e:
-            logging.error(f"Gemini AI analysis failed: {e}")
-            return self._create_fallback_analysis(movie_data)
+            logging.error(f"Movie mood analysis failed: {e}")
+            return self._create_fallback_analysis(movie_data if movie_data else {})
     
     def _create_mood_analysis_prompt(self, movie_info: Dict) -> str:
         """Create a detailed prompt for mood analysis"""
