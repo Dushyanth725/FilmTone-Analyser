@@ -149,7 +149,7 @@ class TMDBService:
         return []
     
     def get_mood_based_recommendations(self, mood_analysis: Dict, target_movie: Dict) -> List[Dict]:
-        """Get recommendations based on mood analysis from Gemini AI"""
+        """Get recommendations based on mood analysis"""
         recommendations = []
         
         try:
@@ -158,19 +158,28 @@ class TMDBService:
             recommendations.extend(similar_movies)
             
             # Get movies by genre if we have genre info
-            if target_movie.get('genre_ids'):
-                genre_movies = self.get_movies_by_genre(target_movie['genre_ids'])
+            genre_ids = target_movie.get('genre_ids', [])
+            if not genre_ids and 'genres' in target_movie:
+                # Extract genre IDs from genres array
+                genre_ids = [genre['id'] for genre in target_movie['genres']]
+            
+            if genre_ids:
+                genre_movies = self.get_movies_by_genre(genre_ids)
                 recommendations.extend(genre_movies[:8])
+            
+            # Get trending movies as backup
+            trending_movies = self.get_trending_movies()
+            recommendations.extend(trending_movies[:5])
             
             # Filter out the target movie and remove duplicates
             seen_ids = {target_movie['id']}
             unique_recommendations = []
             
             for movie in recommendations:
-                if movie['id'] not in seen_ids:
+                if movie.get('id') and movie['id'] not in seen_ids:
                     seen_ids.add(movie['id'])
                     unique_recommendations.append(movie)
-                    if len(unique_recommendations) >= 12:
+                    if len(unique_recommendations) >= 15:
                         break
             
             return unique_recommendations

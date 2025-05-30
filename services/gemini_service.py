@@ -8,7 +8,7 @@ class GeminiService:
     def __init__(self):
         self.api_key = os.getenv('GEMINI_API_KEY', 'AIzaSyA56-2fY6XtudGiR6HlUKpzdj3cz0LThn0')
         genai.configure(api_key=self.api_key)
-        self.model = genai.GenerativeModel('gemini-pro')
+        self.model = genai.GenerativeModel('gemini-1.5-flash')
     
     def analyze_movie_mood(self, movie_data: Dict) -> Dict:
         """Analyze a movie's mood and emotional characteristics using Gemini AI"""

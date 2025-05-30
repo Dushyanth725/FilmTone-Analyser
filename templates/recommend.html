@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}AI Recommend - ROLLIT{% endblock %}
+{% block title %}Recommend - ROLLIT{% endblock %}
 
 {% block content %}
 <div class="recommend-container">
     <header class="recommend-header">
         <div class="container-fluid">
-            <h1 class="comic-title">AI Movie Recommendations</h1>
-            <p class="subtitle">Tell us a movie you loved, and our AI will find your perfect mood matches!</p>
+            <h1 class="comic-title">Movie Recommendations</h1>
+            <p class="subtitle">Tell us a movie you loved, and we'll find your perfect mood matches!</p>
         </div>
     </header>
 
@@ -18,7 +18,7 @@
                        placeholder="Enter a movie you loved (e.g., 'Inception', 'The Dark Knight')..." required>
                 <button class="btn comic-btn-primary" type="submit">
                     <i class="fas fa-magic me-2"></i>
-                    Get AI Recommendations
+                    Get Recommendations
                 </button>
             </div>
         </form>
@@ -30,8 +30,8 @@
             <div class="spinner-border text-warning" role="status">
                 <span class="visually-hidden">Loading...</span>
             </div>
-            <h4>Analyzing with AI...</h4>
-            <p>Our Gemini AI is analyzing the movie's mood, tone, and emotional patterns to find your perfect matches.</p>
+            <h4>Analyzing movie...</h4>
+            <p>We're analyzing the movie's mood, tone, and emotional patterns to find your perfect matches.</p>
         </div>
     </div>
 
@@ -51,7 +51,7 @@
                     <h4 id="targetMovieDetailTitle"></h4>
                     <p id="targetMovieOverview"></p>
                     <div class="mood-analysis">
-                        <h5>AI Mood Analysis:</h5>
+                        <h5>Mood Analysis:</h5>
                         <div id="moodTags" class="mood-tags"></div>
                         <p id="moodRationale"></p>
                     </div>
