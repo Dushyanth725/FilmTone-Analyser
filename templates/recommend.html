@@ -77,62 +77,15 @@
             </div>
         </div>
 
-        <!-- Recommendation Categories -->
-        <div class="recommendation-categories">
-            <!-- Soulmate Match -->
-            <div class="recommendation-category">
-                <h3 class="category-title soulmate">
-                    <i class="fas fa-heart me-2"></i>
-                    Soulmate Match
-                    <span class="category-description">Movies with identical emotional DNA</span>
-                </h3>
-                <div class="movie-row">
-                    <div class="movie-scroll" id="soulmateMovies">
-                        <!-- Movies will be populated here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mood Match -->
-            <div class="recommendation-category">
-                <h3 class="category-title mood-match">
-                    <i class="fas fa-palette me-2"></i>
-                    Mood Match
-                    <span class="category-description">Similar vibes and atmosphere</span>
-                </h3>
-                <div class="movie-row">
-                    <div class="movie-scroll" id="moodMatchMovies">
-                        <!-- Movies will be populated here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Hidden Gem -->
-            <div class="recommendation-category">
-                <h3 class="category-title hidden-gem">
-                    <i class="fas fa-gem me-2"></i>
-                    Hidden Gem
-                    <span class="category-description">Underrated movies you'll love</span>
-                </h3>
-                <div class="movie-row">
-                    <div class="movie-scroll" id="hiddenGemMovies">
-                        <!-- Movies will be populated here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Therapy Match -->
-            <div class="recommendation-category">
-                <h3 class="category-title therapy-match">
-                    <i class="fas fa-brain me-2"></i>
-                    Therapy Match
-                    <span class="category-description">Movies that heal and inspire</span>
-                </h3>
-                <div class="movie-row">
-                    <div class="movie-scroll" id="therapyMatchMovies">
-                        <!-- Movies will be populated here -->
-                    </div>
-                </div>
+        <!-- Mood-Matched Movies -->
+        <div class="mood-matched-section">
+            <h3 class="section-title">
+                <i class="fas fa-star me-2"></i>
+                20 Perfect Mood Matches
+                <span class="section-description">Movies that share the same emotional energy and vibe</span>
+            </h3>
+            <div class="mood-matched-grid" id="moodMatchedMovies">
+                <!-- Movies will be populated here -->
             </div>
         </div>
     </div>
@@ -221,26 +174,23 @@ function showResults(data) {
     document.getElementById('moodRationale').textContent = 
         moodAnalysis.recommendation_rationale || 'AI analysis completed.';
     
-    // Populate recommendation categories
-    const recommendations = data.recommendations;
-    populateMovieSection('soulmateMovies', recommendations.soulmate || []);
-    populateMovieSection('moodMatchMovies', recommendations.mood_match || []);
-    populateMovieSection('hiddenGemMovies', recommendations.hidden_gem || []);
-    populateMovieSection('therapyMatchMovies', recommendations.therapy_match || []);
+    // Populate mood-matched movies
+    const recommendations = data.recommendations || [];
+    populateMoodMatchedMovies(recommendations);
 }
 
-function populateMovieSection(containerId, movies) {
-    const container = document.getElementById(containerId);
+function populateMoodMatchedMovies(movies) {
+    const container = document.getElementById('moodMatchedMovies');
     container.innerHTML = '';
     
     if (movies.length === 0) {
-        container.innerHTML = '<p class="no-movies">No recommendations found for this category.</p>';
+        container.innerHTML = '<p class="no-movies">No mood matches found.</p>';
         return;
     }
     
     movies.forEach(movie => {
         const movieElement = document.createElement('div');
-        movieElement.className = 'movie-poster';
+        movieElement.className = 'movie-card';
         movieElement.onclick = () => showMovieDetails(movie.id);
         
         const posterUrl = movie.poster_path 

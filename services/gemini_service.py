@@ -162,3 +162,40 @@ class GeminiService:
         """
         
         return prompt
+    
+    def enhance_search_query(self, query: str, search_type: str) -> Dict:
+        """Use Gemini to enhance and understand search queries"""
+        if not self.model:
+            return {"enhanced_query": query, "suggestions": []}
+        
+        try:
+            if search_type == "actor":
+                prompt = f"""Analyze this actor search query: "{query}"
+                Help correct any spelling mistakes and provide the most likely actor name.
+                Return JSON: {{"corrected_name": "actor name", "suggestions": ["alternatives"]}}"""
+            elif search_type == "director":
+                prompt = f"""Analyze this director search query: "{query}"
+                Help correct any spelling mistakes and provide the most likely director name.
+                Return JSON: {{"corrected_name": "director name", "suggestions": ["alternatives"]}}"""
+            else:
+                prompt = f"""Analyze this movie search query: "{query}"
+                Help correct any spelling mistakes and provide the most likely movie title.
+                Return JSON: {{"corrected_title": "movie title", "suggestions": ["alternatives"]}}"""
+            
+            response = self.model.generate_content(prompt)
+            
+            if response and response.text:
+                response_text = response.text.strip()
+                if response_text.startswith('```json'):
+                    response_text = response_text.replace('```json', '').replace('```', '').strip()
+                
+                try:
+                    result = json.loads(response_text)
+                    return result
+                except json.JSONDecodeError:
+                    return {"enhanced_query": query, "suggestions": []}
+            
+        except Exception as e:
+            logging.error(f"Error enhancing search query: {e}")
+        
+        return {"enhanced_query": query, "suggestions": []}
