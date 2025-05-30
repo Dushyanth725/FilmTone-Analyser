@@ -169,10 +169,14 @@ def search():
     query = request.args.get('q', '')
     filter_type = request.args.get('filter', 'movie')
     results = []
+    director_results = None
     
     if query:
         try:
-            if filter_type == 'actor' or filter_type == 'director':
+            if filter_type == 'director':
+                # For director search, get movies separated by role
+                director_results = tmdb_service.search_by_director(query)
+            elif filter_type == 'actor':
                 results = tmdb_service.search_by_person(query)
             elif filter_type == 'genre':
                 # For genre search, we'll need to implement genre-based search
@@ -191,7 +195,11 @@ def search():
             logging.error(f"Search error: {e}")
             flash('An error occurred during search. Please try again.', 'error')
     
-    return render_template('search.html', query=query, results=results, filter_type=filter_type)
+    return render_template('search.html', 
+                         query=query, 
+                         results=results, 
+                         director_results=director_results,
+                         filter_type=filter_type)
 
 @app.route('/recommend')
 @login_required

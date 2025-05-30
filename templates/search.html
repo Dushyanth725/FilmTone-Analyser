@@ -50,54 +50,171 @@
 
     {% if query %}
     <div class="search-results">
-        <h3 class="section-title">
-            {% if results %}
-                Search results for "{{ query }}" ({{ results|length }} found)
-            {% else %}
-                No results found for "{{ query }}"
-            {% endif %}
-        </h3>
-
-        {% if results %}
-        <div class="results-grid">
-            {% for movie in results %}
-            <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
-                <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
-                     alt="{{ movie.title }}" loading="lazy">
-                <div class="poster-overlay">
-                    <div class="poster-actions">
-                        <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
-                            <i class="fas fa-heart"></i>
-                        </button>
-                        <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
-                            <i class="fas fa-plus"></i>
-                        </button>
+        {% if filter_type == 'director' and director_results %}
+            <!-- Director search results with sections -->
+            <h3 class="section-title">
+                Search results for director "{{ query }}"
+            </h3>
+            
+            {% if director_results.directed %}
+            <div class="director-section">
+                <h4 class="director-section-title">
+                    <i class="fas fa-video me-2"></i>Directed Movies
+                </h4>
+                <div class="results-grid">
+                    {% for movie in director_results.directed %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                {% if movie.release_date %}
+                                <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                                {% endif %}
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="poster-info">
-                        <p class="poster-title">{{ movie.title }}</p>
-                        {% if movie.release_date %}
-                        <p class="poster-year">{{ movie.release_date[:4] }}</p>
-                        {% endif %}
-                        <div class="poster-rating">
-                            <i class="fas fa-star"></i>
-                            {{ "%.1f"|format(movie.vote_average) }}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if director_results.produced %}
+            <div class="director-section">
+                <h4 class="director-section-title">
+                    <i class="fas fa-clapperboard me-2"></i>Produced Movies
+                </h4>
+                <div class="results-grid">
+                    {% for movie in director_results.produced %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                {% if movie.release_date %}
+                                <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                                {% endif %}
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if director_results.acted %}
+            <div class="director-section">
+                <h4 class="director-section-title">
+                    <i class="fas fa-user me-2"></i>Acted Movies
+                </h4>
+                <div class="results-grid">
+                    {% for movie in director_results.acted %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                {% if movie.release_date %}
+                                <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                                {% endif %}
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+        {% else %}
+            <!-- Regular search results -->
+            <h3 class="section-title">
+                {% if results %}
+                    Search results for "{{ query }}" ({{ results|length }} found)
+                {% else %}
+                    No results found for "{{ query }}"
+                {% endif %}
+            </h3>
+
+            {% if results %}
+            <div class="results-grid">
+                {% for movie in results %}
+                <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                    <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                         alt="{{ movie.title }}" loading="lazy">
+                    <div class="poster-overlay">
+                        <div class="poster-actions">
+                            <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <div class="poster-info">
+                            <p class="poster-title">{{ movie.title }}</p>
+                            {% if movie.release_date %}
+                            <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                            {% endif %}
+                            <div class="poster-rating">
+                                <i class="fas fa-star"></i>
+                                {{ "%.1f"|format(movie.vote_average) }}
+                            </div>
                         </div>
                     </div>
                 </div>
+                {% endfor %}
             </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="no-results">
-            <i class="fas fa-search fa-3x mb-3"></i>
-            <p>Try searching with different keywords or check your spelling.</p>
-            <p>You can search by:</p>
-            <ul>
-                <li>Movie titles</li>
-                <li>Actor names</li>
-                <li>Director names</li>
-            </ul>
-        </div>
+            {% else %}
+            <div class="no-results">
+                <i class="fas fa-search fa-3x mb-3"></i>
+                <p>Try searching with different keywords or check your spelling.</p>
+                <p>You can search by:</p>
+                <ul>
+                    <li>Movie titles</li>
+                    <li>Actor names</li>
+                    <li>Director names</li>
+                </ul>
+            </div>
+            {% endif %}
         {% endif %}
     </div>
     {% else %}
@@ -182,6 +299,22 @@
 
 .filter-option i {
     width: 16px;
+}
+
+.director-section {
+    margin-bottom: 2rem;
+}
+
+.director-section-title {
+    color: var(--accent-yellow);
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 0.5rem;
 }
 </style>
 

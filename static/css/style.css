@@ -23,7 +23,8 @@
 }
 
 body {
-    font-family: 'Space Mono', 'Courier New', monospace; /* Square-style font */
+    font-family: 'Arial', 'Helvetica', sans-serif; /* Bold normal sans-serif */
+    font-weight: bold;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;

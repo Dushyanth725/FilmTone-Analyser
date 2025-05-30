@@ -83,6 +83,53 @@ class TMDBService:
         
         return result_movies
     
+    def search_by_director(self, director_name: str) -> Dict[str, List[Dict]]:
+        """Search for movies by director name, separated by role"""
+        if not director_name:
+            return {"directed": [], "produced": [], "acted": []}
+        
+        # First, search for the person
+        person_data = self._make_request('search/person', {'query': director_name})
+        if not person_data or not person_data.get('results'):
+            return {"directed": [], "produced": [], "acted": []}
+        
+        person_id = person_data['results'][0]['id']
+        
+        # Get movies for this person
+        credits_data = self._make_request(f'person/{person_id}/movie_credits')
+        if not credits_data:
+            return {"directed": [], "produced": [], "acted": []}
+        
+        # Separate movies by role
+        directed_movies = []
+        produced_movies = []
+        acted_movies = credits_data.get('cast', [])
+        
+        # Process crew roles
+        crew_movies = credits_data.get('crew', [])
+        for movie in crew_movies:
+            job = movie.get('job', '').lower()
+            if 'director' in job:
+                directed_movies.append(movie)
+            elif 'producer' in job:
+                produced_movies.append(movie)
+        
+        # Remove duplicates and limit results for each category
+        def process_movies(movies_list):
+            unique_movies = {}
+            for movie in movies_list:
+                if movie.get('id') and movie.get('title'):
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                    unique_movies[movie['id']] = movie
+            return list(unique_movies.values())[:15]
+        
+        return {
+            "directed": process_movies(directed_movies),
+            "produced": process_movies(produced_movies),
+            "acted": process_movies(acted_movies)
+        }
+    
     def get_movie_details(self, movie_id: int) -> Optional[Dict]:
         """Get detailed information about a specific movie"""
         movie_data = self._make_request(f'movie/{movie_id}')
