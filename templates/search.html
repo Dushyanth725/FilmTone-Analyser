@@ -11,15 +11,41 @@
     </header>
 
     <div class="search-form-container">
-        <form method="GET" class="search-form">
-            <div class="input-group">
-                <input type="text" class="form-control comic-input" name="q" value="{{ query }}" 
-                       placeholder="Search by movie title, actor, or director..." required>
-                <button class="btn comic-btn-primary" type="submit">
-                    <i class="fas fa-search"></i>
+        <div class="search-controls">
+            <form method="GET" class="search-form">
+                <div class="input-group">
+                    <input type="text" class="form-control comic-input" name="q" value="{{ query }}" 
+                           placeholder="Search movies, actors, or directors..." required>
+                    <input type="hidden" name="filter" id="searchFilter" value="{{ filter_type or 'movie' }}">
+                    <button class="btn comic-btn-primary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+            <button class="btn comic-btn-secondary filter-btn" onclick="toggleFilterMenu()">
+                <i class="fas fa-filter"></i>
+            </button>
+        </div>
+        
+        <div class="filter-menu" id="filterMenu" style="display: none;">
+            <div class="filter-header">
+                <h5>Search by:</h5>
+            </div>
+            <div class="filter-options">
+                <button class="filter-option" onclick="setFilter('movie')">
+                    <i class="fas fa-film"></i> Movie Title
+                </button>
+                <button class="filter-option" onclick="setFilter('actor')">
+                    <i class="fas fa-user"></i> Actor
+                </button>
+                <button class="filter-option" onclick="setFilter('director')">
+                    <i class="fas fa-video"></i> Director
+                </button>
+                <button class="filter-option" onclick="setFilter('genre')">
+                    <i class="fas fa-tags"></i> Genre
                 </button>
             </div>
-        </form>
+        </div>
     </div>
 
     {% if query %}
@@ -91,10 +117,110 @@
 {% endblock %}
 
 {% block scripts %}
+<style>
+.search-controls {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    position: relative;
+}
+
+.search-form {
+    flex: 1;
+}
+
+.filter-btn {
+    min-width: 50px;
+    padding: 0.75rem 1rem;
+}
+
+.filter-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 1rem;
+    min-width: 200px;
+    z-index: 1000;
+    margin-top: 0.5rem;
+    box-shadow: 0 4px 15px var(--shadow-dark);
+}
+
+.filter-header h5 {
+    color: var(--accent-yellow);
+    margin-bottom: 1rem;
+    font-size: 1rem;
+}
+
+.filter-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.filter-option {
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.75rem 1rem;
+    border-radius: 0;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter-option:hover {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    border-color: var(--accent-yellow);
+}
+
+.filter-option i {
+    width: 16px;
+}
+</style>
+
 <script>
 function searchMovie(query) {
     document.querySelector('input[name="q"]').value = query;
     document.querySelector('.search-form').submit();
 }
+
+function toggleFilterMenu() {
+    const menu = document.getElementById('filterMenu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function setFilter(filterType) {
+    document.getElementById('searchFilter').value = filterType;
+    
+    const input = document.querySelector('input[name="q"]');
+    const placeholders = {
+        'movie': 'Search movies...',
+        'actor': 'Search by actor name...',
+        'director': 'Search by director name...',
+        'genre': 'Search by genre...'
+    };
+    
+    input.placeholder = placeholders[filterType];
+    
+    // Close filter menu
+    document.getElementById('filterMenu').style.display = 'none';
+}
+
+// Close filter menu when clicking outside
+document.addEventListener('click', function(event) {
+    const filterMenu = document.getElementById('filterMenu');
+    const filterBtn = document.querySelector('.filter-btn');
+    
+    if (!filterMenu.contains(event.target) && !filterBtn.contains(event.target)) {
+        filterMenu.style.display = 'none';
+    }
+});
 </script>
 {% endblock %}

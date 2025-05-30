@@ -24,14 +24,32 @@
         </form>
     </div>
 
+    <!-- Movie Selection Modal -->
+    <div class="modal fade" id="movieSelectionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content comic-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title">Multiple Movies Found</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>We found multiple movies with that title. Please select the exact one you're looking for:</p>
+                    <div id="movieSelectionGrid" class="movie-selection-grid">
+                        <!-- Movie options will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Loading State -->
     <div id="loadingState" class="loading-state" style="display: none;">
         <div class="loading-content">
             <div class="spinner-border text-warning" role="status">
                 <span class="visually-hidden">Loading...</span>
             </div>
-            <h4>Analyzing movie...</h4>
-            <p>We're analyzing the movie's mood, tone, and emotional patterns to find your perfect matches.</p>
+            <h4>Finding your perfect matches...</h4>
+            <p>Analyzing emotional patterns and narrative elements to discover movies that match your vibe.</p>
         </div>
     </div>
 

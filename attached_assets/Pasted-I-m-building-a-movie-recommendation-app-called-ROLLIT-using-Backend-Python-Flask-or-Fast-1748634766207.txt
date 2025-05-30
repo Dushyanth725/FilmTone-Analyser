@@ -1,0 +1,123 @@
+I'm building a movie recommendation app called **ROLLIT** using:
+
+- Backend: Python (Flask or FastAPI)
+- Frontend: HTML + CSS (optional JavaScript for UI interaction)
+- Database: SQL (SQLite, MySQL, or PostgreSQL)
+- External APIs: TMDB (movie data) and Gemini (Google AI for mood & insight-based recommendations)
+
+The app theme is elegant, minimalist, **comic-style**, with a **square-shaped UI** and **pure black design** (no gradients). Text font should be a clean, readable **bold normal sans-serif** (no stylized fonts).
+
+⚠️ No mention or visual reference to "AI" anywhere in the UI.
+
+---
+
+### 🔄 EXISTING FUNCTIONALITY TO IMPROVE:
+
+1. **Search Page:**
+   - Add a filter icon (top-right) that opens a filter box with 3 options:
+     - 🎬 Search by: “Actor”, “Director”, “Genre”
+   - Depending on selection:
+     - For **Director**: split results into “Directed”, “Produced”, “Acted” movies.
+     - For **Actor** or **Genre**: show accurate results via TMDB API.
+   - Ensure accurate search parsing via Gemini where needed (e.g. misspelled input or fuzzy matching).
+
+2. **Recommendation Page (Reworked):**
+   - User inputs a movie name.
+   - First, search TMDB (via Gemini) to check for any **duplicate titles** — if found:
+     - Show a **popup** with all matching movie posters (with year, country).
+     - Let user select the exact one before proceeding.
+   - After selection, Gemini analyzes:
+     - Mood, tone, genre, emotional arc, country, and narrative
+   - Return **20 mood-matched movies** (instead of categories like “Hidden Gem” or “Therapy Match”).
+   - Use Gemini to:
+     - Understand emotional rhythm of the input movie
+     - Pull relevant matches from TMDB by vibe & narrative
+     - Detect country/culture and offer similar regional flavor titles
+   - Results layout:
+     - Poster, title, 1-sentence summary, genre tags, vibe match % bar
+
+3. **Homepage Enhancements:**
+   - Dynamic “Recommended for You” section changes live:
+     - When user likes a movie
+     - Adds to watchlist
+     - Searches something
+     - Or gets recommendations from the rec page
+   - Gemini processes all these signals to refresh homepage content
+   - Maintain three sections:
+     - 🎞️ Slideshow (non-clickable, scrolls every 3s)
+     - 🎯 Recommended for You
+     - 📈 Trending TV Shows
+   - No curved corners. Every element must be **square-edged** (border-radius: 0).
+
+4. **Movie Detail Popup:**
+   - On clicking any poster:
+     - Show in popup:
+       - Poster
+       - Title, Year, Runtime, Country
+       - Genres, Overview (1 line ONLY)
+       - Cast & Crew: Top 5 cast, Director, Production Company
+       - ❤️ Like and ➕ Watchlist buttons (with tap feedback)
+     - All UI must follow **square styling**.
+     - Broken image links → show fallback image.
+
+5. **User Profile Page:**
+   - Display:
+     - Email
+     - Account created date
+     - Uploadable profile image (store in SQL DB)
+     - Total movies watched
+     - Top genres, mood patterns (via Gemini)
+   - Add option to **update photo** and refresh user info
+
+6. **Settings Page:**
+   - Buttons:
+     - Dark/Light mode toggle
+     - “Get daily recos by genre” → User selects genre, Gemini returns 5 movies matching taste
+   - Also include:
+     - About
+     - Copyright
+     - Preferences
+     - Logout
+
+7. **Watchlist + Liked Movies:**
+   - Stored in SQL user tables
+   - Displayed in homepage sections
+   - Can remove items via buttons
+
+8. **General UI Design Rules:**
+   - Font: Clean bold sans-serif (no fancy or handwriting styles)
+   - Color: Pure black background
+   - Layout: All corners are square (no rounded edges)
+   - Buttons: Tap/click feedback, easy to use on mobile
+   - Overview length: 1 sentence only
+   - Profile + Settings icons pinned to top-right
+   - No emojis in buttons or results
+
+---
+
+### ✅ SQL-BASED DATA STRUCTURE (REQUIRED):
+- `users`: id, email, password, profile_img, created_date
+- `watchlist`: user_id, movie_id
+- `liked_movies`: user_id, movie_id
+- `search_history`: user_id, search_term, filter_type
+- `recommendations`: user_id, movie_id, match_type, created_at
+- `mood_logs`: user_id, mood_tag, logged_at
+- `user_preferences`: user_id, dark_mode, daily_genre_reco
+
+---
+
+### 🧠 BONUS (MY SUGGESTIONS):
+- Cache Gemini API responses per movie for performance
+- Store movie metadata locally (with sync job)
+- Add scroll-based animation effects (pure CSS or light JS)
+- Add interactive “Today’s Vibe” mood picker (emoji-free!)
+- Add fallback poster URL if TMDB returns broken image
+- Keep design consistent: spacing, padding, and font size hierarchy
+
+---
+
+🎯 FINAL GOAL:
+Build an elegant, black-themed movie recommendation app with Gemini-powered emotional intelligence and TMDB’s reliable data. UI must be aesthetic, clean, and mobile-first. No unnecessary curves or gradients. Just pure creative, bold functionality.
+
+Do not mention “AI” anywhere in the app — let the experience feel smart, not robotic.
+

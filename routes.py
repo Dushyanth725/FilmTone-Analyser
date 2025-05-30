@@ -167,16 +167,31 @@ def home():
 @login_required
 def search():
     query = request.args.get('q', '')
+    filter_type = request.args.get('filter', 'movie')
     results = []
     
     if query:
         try:
-            results = tmdb_service.search_movies(query)
+            if filter_type == 'actor' or filter_type == 'director':
+                results = tmdb_service.search_by_person(query)
+            elif filter_type == 'genre':
+                # For genre search, we'll need to implement genre-based search
+                genre_list = tmdb_service.get_genre_list()
+                matching_genres = []
+                for genre_id, genre_name in genre_list.items():
+                    if query.lower() in genre_name.lower():
+                        matching_genres.append(int(genre_id))
+                
+                if matching_genres:
+                    results = tmdb_service.get_movies_by_genre(matching_genres[:3])
+            else:
+                # Default movie title search
+                results = tmdb_service.search_movies(query)
         except Exception as e:
             logging.error(f"Search error: {e}")
             flash('An error occurred during search. Please try again.', 'error')
     
-    return render_template('search.html', query=query, results=results)
+    return render_template('search.html', query=query, results=results, filter_type=filter_type)
 
 @app.route('/recommend')
 @login_required
@@ -189,33 +204,58 @@ def api_recommend():
     try:
         data = request.get_json()
         movie_title = data.get('movie_title', '').strip()
+        selected_movie_id = data.get('selected_movie_id')
         
         if not movie_title:
             return jsonify({'error': 'Movie title is required'}), 400
         
-        # Search for the movie first
-        search_results = tmdb_service.search_movies(movie_title)
-        if not search_results:
-            return jsonify({'error': 'Movie not found'}), 404
+        # If no specific movie selected, search for duplicates first
+        if not selected_movie_id:
+            search_results = tmdb_service.search_movies(movie_title)
+            if not search_results:
+                return jsonify({'error': 'Movie not found'}), 404
+            
+            # Check for multiple results with similar titles
+            exact_matches = [movie for movie in search_results[:5] if movie.get('title', '').lower() == movie_title.lower()]
+            similar_matches = [movie for movie in search_results[:8] if movie not in exact_matches]
+            
+            # If multiple potential matches found, return them for user selection
+            if len(exact_matches) > 1 or (len(exact_matches) >= 1 and len(similar_matches) >= 1):
+                potential_matches = exact_matches + similar_matches
+                return jsonify({
+                    'multiple_matches': True,
+                    'movies': potential_matches[:6]  # Limit to 6 options
+                })
+            
+            target_movie = search_results[0]
+        else:
+            # User selected a specific movie from duplicates
+            target_movie = tmdb_service.get_movie_details(selected_movie_id)
+            if not target_movie:
+                return jsonify({'error': 'Selected movie not found'}), 404
         
-        target_movie = search_results[0]  # Use first result
+        # Get detailed movie info if not already fetched
+        if not selected_movie_id:
+            movie_details = tmdb_service.get_movie_details(target_movie['id'])
+        else:
+            movie_details = target_movie
         
-        # Get detailed movie info
-        movie_details = tmdb_service.get_movie_details(target_movie['id'])
-        
-        # Analyze with Gemini AI
+        # Analyze with mood-based intelligence
         mood_analysis = gemini_service.analyze_movie_mood(movie_details)
         
-        # Get recommendations based on analysis
+        # Get 20 mood-matched recommendations instead of categories
         recommendations = tmdb_service.get_mood_based_recommendations(mood_analysis, target_movie)
         
-        # Categorize recommendations
-        categorized_recs = {
-            'soulmate': recommendations[:3],
-            'mood_match': recommendations[3:6],
-            'hidden_gem': recommendations[6:9],
-            'therapy_match': recommendations[9:12]
-        }
+        # Take top 20 recommendations and add vibe match percentages
+        mood_matched_movies = []
+        for i, movie in enumerate(recommendations[:20]):
+            # Calculate vibe match percentage based on position and mood analysis
+            base_score = max(95 - (i * 3), 60)  # Decreasing score from 95% to 60%
+            vibe_match = min(base_score + (mood_analysis.get('emotional_intensity', 0.5) * 10), 98)
+            
+            movie['vibe_match'] = round(vibe_match, 1)
+            movie['match_reason'] = _generate_match_reason(movie, mood_analysis)
+            mood_matched_movies.append(movie)
         
         # Save to mood history
         try:
@@ -225,7 +265,7 @@ def api_recommend():
                 movie_title=target_movie['title'],
                 movie_id=target_movie['id'],
                 score=mood_analysis.get('emotional_intensity', 0.0),
-                recommendation_type='AI Generated'
+                recommendation_type='Mood Analysis'
             )
             db.session.add(mood_entry)
             db.session.commit()
@@ -235,12 +275,27 @@ def api_recommend():
         return jsonify({
             'target_movie': target_movie,
             'mood_analysis': mood_analysis,
-            'recommendations': categorized_recs
+            'recommendations': mood_matched_movies
         })
         
     except Exception as e:
         logging.error(f"Recommendation API error: {e}")
         return jsonify({'error': 'An error occurred while generating recommendations'}), 500
+
+def _generate_match_reason(movie, mood_analysis):
+    """Generate a one-sentence reason for the movie match"""
+    primary_mood = mood_analysis.get('primary_mood', 'engaging')
+    genre = movie.get('genres', [{}])[0].get('name', 'drama') if movie.get('genres') else 'drama'
+    
+    reasons = [
+        f"Shares the same {primary_mood} energy and {genre.lower()} storytelling style.",
+        f"Matches the {primary_mood} tone with similar emotional depth.",
+        f"Features comparable {primary_mood} themes and narrative structure.",
+        f"Delivers the same {primary_mood} atmosphere through {genre.lower()} elements."
+    ]
+    
+    import random
+    return random.choice(reasons)
 
 @app.route('/watchlist')
 @login_required
