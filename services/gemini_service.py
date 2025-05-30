@@ -6,9 +6,12 @@ from typing import Dict, Optional
 
 class GeminiService:
     def __init__(self):
-        self.api_key = os.getenv('GEMINI_API_KEY', 'AIzaSyA56-2fY6XtudGiR6HlUKpzdj3cz0LThn0')
-        genai.configure(api_key=self.api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        self.api_key = os.environ.get('GEMINI_API_KEY')
+        if self.api_key:
+            genai.configure(api_key=self.api_key)
+            self.model = genai.GenerativeModel('gemini-1.5-flash')
+        else:
+            self.model = None
     
     def analyze_movie_mood(self, movie_data: Dict) -> Dict:
         """Analyze a movie's mood and emotional characteristics"""
