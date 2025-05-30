@@ -326,24 +326,34 @@ function searchMovie(query) {
 
 function toggleFilterMenu() {
     const menu = document.getElementById('filterMenu');
-    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    if (menu) {
+        menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    }
 }
 
 function setFilter(filterType) {
-    document.getElementById('searchFilter').value = filterType;
+    const filterInput = document.getElementById('searchFilter');
+    if (filterInput) {
+        filterInput.value = filterType;
+    }
     
     const input = document.querySelector('input[name="q"]');
-    const placeholders = {
-        'movie': 'Search movies...',
-        'actor': 'Search by actor name...',
-        'director': 'Search by director name...',
-        'genre': 'Search by genre...'
-    };
-    
-    input.placeholder = placeholders[filterType];
+    if (input) {
+        const placeholders = {
+            'movie': 'Search movies...',
+            'actor': 'Search by actor name...',
+            'director': 'Search by director name...',
+            'genre': 'Search by genre...'
+        };
+        
+        input.placeholder = placeholders[filterType] || 'Search...';
+    }
     
     // Close filter menu
-    document.getElementById('filterMenu').style.display = 'none';
+    const menu = document.getElementById('filterMenu');
+    if (menu) {
+        menu.style.display = 'none';
+    }
 }
 
 // Close filter menu when clicking outside
