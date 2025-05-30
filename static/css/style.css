@@ -650,7 +650,7 @@ body {
 .comic-modal {
     background-color: var(--bg-secondary) !important;
     border: 2px solid var(--border-color) !important;
-    border-radius: 15px !important;
+    border-radius: 0 !important; /* Square corners only */
 }
 
 .comic-modal .modal-header {

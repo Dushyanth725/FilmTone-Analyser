@@ -91,6 +91,14 @@ function displayMovieDetails(movie) {
     const director = movie.director || 'N/A';
     const cast = movie.cast ? movie.cast.slice(0, 5).map(c => c.name).join(', ') : 'N/A';
     const countries = movie.production_countries ? movie.production_countries.map(c => c.name).join(', ') : 'N/A';
+    const productionCompany = movie.production_companies && movie.production_companies.length > 0 
+        ? movie.production_companies[0].name 
+        : 'N/A';
+    
+    // Limit overview to one sentence
+    const overview = movie.overview 
+        ? movie.overview.split('.')[0] + '.' 
+        : 'No overview available.';
     
     const likeButtonClass = movie.is_liked ? 'btn-danger' : 'btn-outline-danger';
     const likeButtonText = movie.is_liked ? 'Liked' : 'Like';
@@ -131,18 +139,18 @@ function displayMovieDetails(movie) {
                         
                         <div class="movie-details-info">
                             <p><strong>Overview:</strong></p>
-                            <p class="text-light mb-3">${movie.overview || 'No overview available.'}</p>
+                            <p class="text-light mb-3">${overview}</p>
                             
                             <div class="row">
                                 <div class="col-sm-6">
                                     <p><strong>Genre:</strong> ${genres}</p>
                                     <p><strong>Director:</strong> ${director}</p>
-                                    <p><strong>Country:</strong> ${countries}</p>
+                                    <p><strong>Production:</strong> ${productionCompany}</p>
                                 </div>
                                 <div class="col-sm-6">
-                                    <p><strong>Cast:</strong> ${cast}</p>
+                                    <p><strong>Top Cast:</strong> ${cast}</p>
                                     <p><strong>Runtime:</strong> ${runtime}</p>
-                                    <p><strong>Release Date:</strong> ${movie.release_date || 'N/A'}</p>
+                                    <p><strong>Country:</strong> ${countries}</p>
                                 </div>
                             </div>
                         </div>
