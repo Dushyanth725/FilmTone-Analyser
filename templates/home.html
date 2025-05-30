@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Home - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <!-- Header -->
+    <header class="home-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="comic-title">ROLLIT</h1>
+                </div>
+                <div class="col-auto">
+                    <div class="dropdown">
+                        <button class="btn comic-btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-2"></i>
+                            {{ current_user.email }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end comic-dropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Carousel -->
+    {% if trending_movies %}
+    <section class="hero-carousel">
+        <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="3000">
+            <div class="carousel-inner">
+                {% for movie in trending_movies[:5] %}
+                <div class="carousel-item {% if loop.first %}active{% endif %}">
+                    <div class="hero-slide" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('{% if movie.backdrop_path %}https://image.tmdb.org/t/p/w1280{{ movie.backdrop_path }}{% else %}https://via.placeholder.com/1280x720/333/fff?text=No+Image{% endif %}');">
+                        <div class="hero-content">
+                            <h2 class="hero-title">{{ movie.title }}</h2>
+                            <p class="hero-overview">{{ movie.overview[:200] }}{% if movie.overview|length > 200 %}...{% endif %}</p>
+                            <div class="hero-actions">
+                                <button class="btn comic-btn-primary" onclick="showMovieDetails({{ movie.id }})">
+                                    <i class="fas fa-play me-2"></i>Details
+                                </button>
+                                <button class="btn comic-btn-secondary" onclick="addToWatchlist({{ movie.id }})">
+                                    <i class="fas fa-plus me-2"></i>Watchlist
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon"></span>
+            </button>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Movie Sections -->
+    <div class="movie-sections">
+        <!-- Recommended For You -->
+        {% if recommended_movies %}
+        <section class="movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-target me-2"></i>
+                Recommended For You
+            </h3>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in recommended_movies %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Trending Now -->
+        {% if trending_movies %}
+        <section class="movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-fire me-2"></i>
+                Trending Now
+            </h3>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in trending_movies %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Liked Movies -->
+        {% if liked_movies %}
+        <section class="movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-heart me-2"></i>
+                Liked Movies
+            </h3>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in liked_movies %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.movie_id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn liked" title="Liked">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.movie_id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Watchlist -->
+        {% if watchlist %}
+        <section class="movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-bookmark me-2"></i>
+                My Watchlist
+            </h3>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in watchlist %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.movie_id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.movie_id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn in-watchlist" onclick="event.stopPropagation(); removeFromWatchlist({{ movie.movie_id }})" title="Remove from Watchlist">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ "%.1f"|format(movie.vote_average) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

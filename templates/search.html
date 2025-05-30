@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Search - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="search-container">
+    <header class="search-header">
+        <div class="container-fluid">
+            <h1 class="comic-title">Search Movies</h1>
+        </div>
+    </header>
+
+    <div class="search-form-container">
+        <form method="GET" class="search-form">
+            <div class="input-group">
+                <input type="text" class="form-control comic-input" name="q" value="{{ query }}" 
+                       placeholder="Search by movie title, actor, or director..." required>
+                <button class="btn comic-btn-primary" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if query %}
+    <div class="search-results">
+        <h3 class="section-title">
+            {% if results %}
+                Search results for "{{ query }}" ({{ results|length }} found)
+            {% else %}
+                No results found for "{{ query }}"
+            {% endif %}
+        </h3>
+
+        {% if results %}
+        <div class="results-grid">
+            {% for movie in results %}
+            <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                     alt="{{ movie.title }}" loading="lazy">
+                <div class="poster-overlay">
+                    <div class="poster-actions">
+                        <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div class="poster-info">
+                        <p class="poster-title">{{ movie.title }}</p>
+                        {% if movie.release_date %}
+                        <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                        {% endif %}
+                        <div class="poster-rating">
+                            <i class="fas fa-star"></i>
+                            {{ "%.1f"|format(movie.vote_average) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-results">
+            <i class="fas fa-search fa-3x mb-3"></i>
+            <p>Try searching with different keywords or check your spelling.</p>
+            <p>You can search by:</p>
+            <ul>
+                <li>Movie titles</li>
+                <li>Actor names</li>
+                <li>Director names</li>
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="search-suggestions">
+        <h3 class="section-title">Popular Searches</h3>
+        <div class="suggestion-tags">
+            <span class="suggestion-tag" onclick="searchMovie('Inception')">Inception</span>
+            <span class="suggestion-tag" onclick="searchMovie('Christopher Nolan')">Christopher Nolan</span>
+            <span class="suggestion-tag" onclick="searchMovie('Leonardo DiCaprio')">Leonardo DiCaprio</span>
+            <span class="suggestion-tag" onclick="searchMovie('Marvel')">Marvel</span>
+            <span class="suggestion-tag" onclick="searchMovie('The Dark Knight')">The Dark Knight</span>
+            <span class="suggestion-tag" onclick="searchMovie('Quentin Tarantino')">Quentin Tarantino</span>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function searchMovie(query) {
+    document.querySelector('input[name="q"]').value = query;
+    document.querySelector('.search-form').submit();
+}
+</script>
+{% endblock %}

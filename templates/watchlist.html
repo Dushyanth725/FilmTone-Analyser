@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}My Watchlist - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="watchlist-container">
+    <header class="watchlist-header">
+        <div class="container-fluid">
+            <h1 class="comic-title">
+                <i class="fas fa-bookmark me-2"></i>
+                My Watchlist
+            </h1>
+            <p class="subtitle">Movies you've saved to watch later</p>
+        </div>
+    </header>
+
+    {% if watchlist %}
+    <div class="watchlist-grid">
+        {% for movie in watchlist %}
+        <div class="movie-poster" onclick="showMovieDetails({{ movie.movie_id }})">
+            <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                 alt="{{ movie.title }}" loading="lazy">
+            <div class="poster-overlay">
+                <div class="poster-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.movie_id }})" title="Like">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <button class="action-btn in-watchlist" onclick="event.stopPropagation(); removeFromWatchlist({{ movie.movie_id }})" title="Remove from Watchlist">
+                        <i class="fas fa-check"></i>
+                    </button>
+                </div>
+                <div class="poster-info">
+                    <p class="poster-title">{{ movie.title }}</p>
+                    {% if movie.release_date %}
+                    <p class="poster-year">{{ movie.release_date[:4] }}</p>
+                    {% endif %}
+                    <div class="poster-rating">
+                        <i class="fas fa-star"></i>
+                        {{ "%.1f"|format(movie.vote_average) }}
+                    </div>
+                    <p class="added-date">Added {{ movie.timestamp[:10] }}</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-watchlist">
+        <i class="fas fa-bookmark fa-5x mb-4"></i>
+        <h3>Your watchlist is empty</h3>
+        <p>Start adding movies you want to watch later!</p>
+        <div class="empty-actions">
+            <a href="{{ url_for('home') }}" class="btn comic-btn-primary">
+                <i class="fas fa-home me-2"></i>
+                Browse Movies
+            </a>
+            <a href="{{ url_for('search') }}" class="btn comic-btn-secondary">
+                <i class="fas fa-search me-2"></i>
+                Search Movies
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

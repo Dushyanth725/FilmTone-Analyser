@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}AI Recommend - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="recommend-container">
+    <header class="recommend-header">
+        <div class="container-fluid">
+            <h1 class="comic-title">AI Movie Recommendations</h1>
+            <p class="subtitle">Tell us a movie you loved, and our AI will find your perfect mood matches!</p>
+        </div>
+    </header>
+
+    <div class="recommend-form-container">
+        <form id="recommendForm" class="recommend-form">
+            <div class="input-group">
+                <input type="text" class="form-control comic-input" id="movieTitle" 
+                       placeholder="Enter a movie you loved (e.g., 'Inception', 'The Dark Knight')..." required>
+                <button class="btn comic-btn-primary" type="submit">
+                    <i class="fas fa-magic me-2"></i>
+                    Get AI Recommendations
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="loading-state" style="display: none;">
+        <div class="loading-content">
+            <div class="spinner-border text-warning" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h4>Analyzing with AI...</h4>
+            <p>Our Gemini AI is analyzing the movie's mood, tone, and emotional patterns to find your perfect matches.</p>
+        </div>
+    </div>
+
+    <!-- Results Container -->
+    <div id="resultsContainer" class="results-container" style="display: none;">
+        <!-- Target Movie Info -->
+        <div class="target-movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-bullseye me-2"></i>
+                Analyzing: <span id="targetMovieTitle"></span>
+            </h3>
+            <div class="target-movie-info">
+                <div class="target-movie-poster">
+                    <img id="targetMoviePoster" src="" alt="" />
+                </div>
+                <div class="target-movie-details">
+                    <h4 id="targetMovieDetailTitle"></h4>
+                    <p id="targetMovieOverview"></p>
+                    <div class="mood-analysis">
+                        <h5>AI Mood Analysis:</h5>
+                        <div id="moodTags" class="mood-tags"></div>
+                        <p id="moodRationale"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendation Categories -->
+        <div class="recommendation-categories">
+            <!-- Soulmate Match -->
+            <div class="recommendation-category">
+                <h3 class="category-title soulmate">
+                    <i class="fas fa-heart me-2"></i>
+                    Soulmate Match
+                    <span class="category-description">Movies with identical emotional DNA</span>
+                </h3>
+                <div class="movie-row">
+                    <div class="movie-scroll" id="soulmateMovies">
+                        <!-- Movies will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mood Match -->
+            <div class="recommendation-category">
+                <h3 class="category-title mood-match">
+                    <i class="fas fa-palette me-2"></i>
+                    Mood Match
+                    <span class="category-description">Similar vibes and atmosphere</span>
+                </h3>
+                <div class="movie-row">
+                    <div class="movie-scroll" id="moodMatchMovies">
+                        <!-- Movies will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden Gem -->
+            <div class="recommendation-category">
+                <h3 class="category-title hidden-gem">
+                    <i class="fas fa-gem me-2"></i>
+                    Hidden Gem
+                    <span class="category-description">Underrated movies you'll love</span>
+                </h3>
+                <div class="movie-row">
+                    <div class="movie-scroll" id="hiddenGemMovies">
+                        <!-- Movies will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Therapy Match -->
+            <div class="recommendation-category">
+                <h3 class="category-title therapy-match">
+                    <i class="fas fa-brain me-2"></i>
+                    Therapy Match
+                    <span class="category-description">Movies that heal and inspire</span>
+                </h3>
+                <div class="movie-row">
+                    <div class="movie-scroll" id="therapyMatchMovies">
+                        <!-- Movies will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" class="error-state" style="display: none;">
+        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+        <h4>Oops! Something went wrong</h4>
+        <p id="errorMessage">We couldn't analyze that movie. Please try a different title or check your spelling.</p>
+        <button class="btn comic-btn-secondary" onclick="resetRecommendForm()">Try Again</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('recommendForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const movieTitle = document.getElementById('movieTitle').value.trim();
+    if (!movieTitle) return;
+    
+    // Show loading state
+    showLoadingState();
+    
+    try {
+        const response = await fetch('/api/recommend', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ movie_title: movieTitle })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            showResults(data);
+        } else {
+            showError(data.error || 'Failed to get recommendations');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showError('Network error. Please check your connection and try again.');
+    }
+});
+
+function showLoadingState() {
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('resultsContainer').style.display = 'none';
+    document.getElementById('errorState').style.display = 'none';
+}
+
+function showResults(data) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('errorState').style.display = 'none';
+    document.getElementById('resultsContainer').style.display = 'block';
+    
+    // Populate target movie info
+    const targetMovie = data.target_movie;
+    const moodAnalysis = data.mood_analysis;
+    
+    document.getElementById('targetMovieTitle').textContent = targetMovie.title;
+    document.getElementById('targetMovieDetailTitle').textContent = targetMovie.title;
+    document.getElementById('targetMovieOverview').textContent = targetMovie.overview || 'No overview available.';
+    
+    const posterUrl = targetMovie.poster_path 
+        ? `https://image.tmdb.org/t/p/w500${targetMovie.poster_path}`
+        : 'https://via.placeholder.com/300x450/333/fff?text=No+Poster';
+    document.getElementById('targetMoviePoster').src = posterUrl;
+    document.getElementById('targetMoviePoster').alt = targetMovie.title;
+    
+    // Populate mood analysis
+    const moodTagsContainer = document.getElementById('moodTags');
+    moodTagsContainer.innerHTML = '';
+    
+    if (moodAnalysis.emotional_tags) {
+        moodAnalysis.emotional_tags.forEach(tag => {
+            const tagElement = document.createElement('span');
+            tagElement.className = 'mood-tag';
+            tagElement.textContent = tag;
+            moodTagsContainer.appendChild(tagElement);
+        });
+    }
+    
+    document.getElementById('moodRationale').textContent = 
+        moodAnalysis.recommendation_rationale || 'AI analysis completed.';
+    
+    // Populate recommendation categories
+    const recommendations = data.recommendations;
+    populateMovieSection('soulmateMovies', recommendations.soulmate || []);
+    populateMovieSection('moodMatchMovies', recommendations.mood_match || []);
+    populateMovieSection('hiddenGemMovies', recommendations.hidden_gem || []);
+    populateMovieSection('therapyMatchMovies', recommendations.therapy_match || []);
+}
+
+function populateMovieSection(containerId, movies) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    
+    if (movies.length === 0) {
+        container.innerHTML = '<p class="no-movies">No recommendations found for this category.</p>';
+        return;
+    }
+    
+    movies.forEach(movie => {
+        const movieElement = document.createElement('div');
+        movieElement.className = 'movie-poster';
+        movieElement.onclick = () => showMovieDetails(movie.id);
+        
+        const posterUrl = movie.poster_path 
+            ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+            : 'https://via.placeholder.com/300x450/333/fff?text=No+Poster';
+        
+        movieElement.innerHTML = `
+            <img src="${posterUrl}" alt="${movie.title}" loading="lazy">
+            <div class="poster-overlay">
+                <div class="poster-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); likeMovie(${movie.id})" title="Like">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist(${movie.id})" title="Add to Watchlist">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div class="poster-info">
+                    <p class="poster-title">${movie.title}</p>
+                    <div class="poster-rating">
+                        <i class="fas fa-star"></i>
+                        ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(movieElement);
+    });
+}
+
+function showError(message) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('resultsContainer').style.display = 'none';
+    document.getElementById('errorState').style.display = 'block';
+    document.getElementById('errorMessage').textContent = message;
+}
+
+function resetRecommendForm() {
+    document.getElementById('errorState').style.display = 'none';
+    document.getElementById('movieTitle').focus();
+}
+</script>
+{% endblock %}

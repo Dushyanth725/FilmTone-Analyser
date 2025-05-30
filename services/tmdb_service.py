@@ -1,0 +1,187 @@
+import os
+import requests
+import logging
+from typing import List, Dict, Optional
+
+class TMDBService:
+    def __init__(self):
+        self.api_key = os.getenv('TMDB_API_KEY', 'a9d132baf4b93a6b0bce679304676cb0')
+        self.base_url = 'https://api.themoviedb.org/3'
+        self.image_base_url = 'https://image.tmdb.org/t/p/w500'
+    
+    def _make_request(self, endpoint: str, params: dict = None) -> Optional[dict]:
+        """Make a request to TMDB API"""
+        try:
+            if params is None:
+                params = {}
+            params['api_key'] = self.api_key
+            
+            response = requests.get(f"{self.base_url}/{endpoint}", params=params)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            logging.error(f"TMDB API request failed: {e}")
+            return None
+    
+    def get_trending_movies(self, time_window: str = 'day') -> List[Dict]:
+        """Get trending movies"""
+        data = self._make_request(f'trending/movie/{time_window}')
+        if data and 'results' in data:
+            movies = data['results'][:20]  # Limit to 20 movies
+            for movie in movies:
+                if movie.get('poster_path'):
+                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+            return movies
+        return []
+    
+    def search_movies(self, query: str) -> List[Dict]:
+        """Search for movies by title"""
+        if not query:
+            return []
+        
+        params = {'query': query, 'page': 1}
+        data = self._make_request('search/movie', params)
+        
+        if data and 'results' in data:
+            movies = data['results'][:20]  # Limit to 20 results
+            for movie in movies:
+                if movie.get('poster_path'):
+                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+            return movies
+        return []
+    
+    def search_by_person(self, person_name: str) -> List[Dict]:
+        """Search for movies by actor or director name"""
+        if not person_name:
+            return []
+        
+        # First, search for the person
+        person_data = self._make_request('search/person', {'query': person_name})
+        if not person_data or not person_data.get('results'):
+            return []
+        
+        person_id = person_data['results'][0]['id']
+        
+        # Get movies for this person
+        credits_data = self._make_request(f'person/{person_id}/movie_credits')
+        if not credits_data:
+            return []
+        
+        # Combine cast and crew movies
+        movies = credits_data.get('cast', []) + credits_data.get('crew', [])
+        
+        # Remove duplicates and limit results
+        unique_movies = {}
+        for movie in movies:
+            if movie.get('id') and movie.get('title'):
+                unique_movies[movie['id']] = movie
+        
+        result_movies = list(unique_movies.values())[:20]
+        for movie in result_movies:
+            if movie.get('poster_path'):
+                movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+        
+        return result_movies
+    
+    def get_movie_details(self, movie_id: int) -> Optional[Dict]:
+        """Get detailed information about a specific movie"""
+        movie_data = self._make_request(f'movie/{movie_id}')
+        if not movie_data:
+            return None
+        
+        # Get credits (cast and crew)
+        credits_data = self._make_request(f'movie/{movie_id}/credits')
+        
+        # Get keywords
+        keywords_data = self._make_request(f'movie/{movie_id}/keywords')
+        
+        # Enhance movie data
+        if movie_data.get('poster_path'):
+            movie_data['poster_url'] = f"{self.image_base_url}{movie_data['poster_path']}"
+        
+        if movie_data.get('backdrop_path'):
+            movie_data['backdrop_url'] = f"https://image.tmdb.org/t/p/w1280{movie_data['backdrop_path']}"
+        
+        # Add cast and crew info
+        if credits_data:
+            movie_data['cast'] = credits_data.get('cast', [])[:10]  # Top 10 cast members
+            crew = credits_data.get('crew', [])
+            movie_data['director'] = next((person['name'] for person in crew if person['job'] == 'Director'), 'Unknown')
+            movie_data['crew'] = crew
+        
+        # Add keywords
+        if keywords_data and 'keywords' in keywords_data:
+            movie_data['keywords'] = [kw['name'] for kw in keywords_data['keywords']]
+        else:
+            movie_data['keywords'] = []
+        
+        return movie_data
+    
+    def get_similar_movies(self, movie_id: int) -> List[Dict]:
+        """Get movies similar to a given movie"""
+        data = self._make_request(f'movie/{movie_id}/similar')
+        if data and 'results' in data:
+            movies = data['results'][:10]  # Limit to 10 similar movies
+            for movie in movies:
+                if movie.get('poster_path'):
+                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+            return movies
+        return []
+    
+    def get_movies_by_genre(self, genre_ids: List[int], page: int = 1) -> List[Dict]:
+        """Get movies by genre IDs"""
+        if not genre_ids:
+            return []
+        
+        params = {
+            'with_genres': ','.join(map(str, genre_ids)),
+            'page': page,
+            'sort_by': 'popularity.desc'
+        }
+        
+        data = self._make_request('discover/movie', params)
+        if data and 'results' in data:
+            movies = data['results']
+            for movie in movies:
+                if movie.get('poster_path'):
+                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+            return movies
+        return []
+    
+    def get_mood_based_recommendations(self, mood_analysis: Dict, target_movie: Dict) -> List[Dict]:
+        """Get recommendations based on mood analysis from Gemini AI"""
+        recommendations = []
+        
+        try:
+            # Get similar movies first
+            similar_movies = self.get_similar_movies(target_movie['id'])
+            recommendations.extend(similar_movies)
+            
+            # Get movies by genre if we have genre info
+            if target_movie.get('genre_ids'):
+                genre_movies = self.get_movies_by_genre(target_movie['genre_ids'])
+                recommendations.extend(genre_movies[:8])
+            
+            # Filter out the target movie and remove duplicates
+            seen_ids = {target_movie['id']}
+            unique_recommendations = []
+            
+            for movie in recommendations:
+                if movie['id'] not in seen_ids:
+                    seen_ids.add(movie['id'])
+                    unique_recommendations.append(movie)
+                    if len(unique_recommendations) >= 12:
+                        break
+            
+            return unique_recommendations
+            
+        except Exception as e:
+            logging.error(f"Error getting mood-based recommendations: {e}")
+            return []
+    
+    def get_genre_list(self) -> Dict:
+        """Get the list of movie genres"""
+        data = self._make_request('genre/movie/list')
+        if data and 'genres' in data:
+            return {genre['id']: genre['name'] for genre in data['genres']}
+        return {}

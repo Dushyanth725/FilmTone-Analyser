@@ -1,0 +1,383 @@
+from flask import render_template, request, redirect, url_for, flash, session, jsonify
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+import json
+import logging
+
+from app import app, db
+from models import User, LikedMovie, WatchlistItem, MoodHistory
+from services.tmdb_service import TMDBService
+from services.gemini_service import GeminiService
+
+# Initialize Flask-Login
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Please log in to access this page.'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# Initialize services
+tmdb_service = TMDBService()
+gemini_service = GeminiService()
+
+@app.route('/')
+def index():
+    if current_user.is_authenticated:
+        return redirect(url_for('home'))
+    return redirect(url_for('login'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('home'))
+    
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        
+        if not email or not password:
+            flash('Please fill in all fields.', 'error')
+            return render_template('login.html')
+        
+        user = User.query.filter_by(email=email).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get('next')
+            return redirect(next_page or url_for('home'))
+        else:
+            flash('Invalid email or password.', 'error')
+    
+    return render_template('login.html')
+
+@app.route('/signup', methods=['GET', 'POST'])
+def signup():
+    if current_user.is_authenticated:
+        return redirect(url_for('home'))
+    
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
+        
+        if not email or not password or not confirm_password:
+            flash('Please fill in all fields.', 'error')
+            return render_template('signup.html')
+        
+        if password != confirm_password:
+            flash('Passwords do not match.', 'error')
+            return render_template('signup.html')
+        
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long.', 'error')
+            return render_template('signup.html')
+        
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            flash('Email already registered. Please use a different email.', 'error')
+            return render_template('signup.html')
+        
+        try:
+            new_user = User(email=email)
+            new_user.set_password(password)
+            db.session.add(new_user)
+            db.session.commit()
+            
+            login_user(new_user)
+            flash('Account created successfully!', 'success')
+            return redirect(url_for('home'))
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Signup error: {e}")
+            flash('An error occurred during registration. Please try again.', 'error')
+    
+    return render_template('signup.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('login'))
+
+@app.route('/home')
+@login_required
+def home():
+    try:
+        # Get trending movies
+        trending_movies = tmdb_service.get_trending_movies()
+        
+        # Get user's liked movies and watchlist
+        liked_movies = current_user.get_liked_movies()
+        watchlist = current_user.get_watchlist()
+        
+        # Get personalized recommendations based on user history
+        recommended_movies = []
+        if liked_movies:
+            # Use the last few liked movies to generate recommendations
+            recent_likes = liked_movies[-3:]  # Last 3 liked movies
+            for movie in recent_likes:
+                similar_movies = tmdb_service.get_similar_movies(movie['movie_id'])
+                if similar_movies:
+                    recommended_movies.extend(similar_movies[:2])  # Add 2 similar movies per liked movie
+        
+        # Remove duplicates and limit to 10
+        seen_ids = set()
+        unique_recommendations = []
+        for movie in recommended_movies:
+            if movie['id'] not in seen_ids:
+                seen_ids.add(movie['id'])
+                unique_recommendations.append(movie)
+                if len(unique_recommendations) >= 10:
+                    break
+        
+        return render_template('home.html',
+                             trending_movies=trending_movies,
+                             recommended_movies=unique_recommendations,
+                             liked_movies=liked_movies,
+                             watchlist=watchlist)
+    except Exception as e:
+        logging.error(f"Home page error: {e}")
+        flash('An error occurred while loading the homepage.', 'error')
+        return render_template('home.html',
+                             trending_movies=[],
+                             recommended_movies=[],
+                             liked_movies=[],
+                             watchlist=[])
+
+@app.route('/search')
+@login_required
+def search():
+    query = request.args.get('q', '')
+    results = []
+    
+    if query:
+        try:
+            results = tmdb_service.search_movies(query)
+        except Exception as e:
+            logging.error(f"Search error: {e}")
+            flash('An error occurred during search. Please try again.', 'error')
+    
+    return render_template('search.html', query=query, results=results)
+
+@app.route('/recommend')
+@login_required
+def recommend():
+    return render_template('recommend.html')
+
+@app.route('/api/recommend', methods=['POST'])
+@login_required
+def api_recommend():
+    try:
+        data = request.get_json()
+        movie_title = data.get('movie_title', '').strip()
+        
+        if not movie_title:
+            return jsonify({'error': 'Movie title is required'}), 400
+        
+        # Search for the movie first
+        search_results = tmdb_service.search_movies(movie_title)
+        if not search_results:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        target_movie = search_results[0]  # Use first result
+        
+        # Get detailed movie info
+        movie_details = tmdb_service.get_movie_details(target_movie['id'])
+        
+        # Analyze with Gemini AI
+        mood_analysis = gemini_service.analyze_movie_mood(movie_details)
+        
+        # Get recommendations based on analysis
+        recommendations = tmdb_service.get_mood_based_recommendations(mood_analysis, target_movie)
+        
+        # Categorize recommendations
+        categorized_recs = {
+            'soulmate': recommendations[:3],
+            'mood_match': recommendations[3:6],
+            'hidden_gem': recommendations[6:9],
+            'therapy_match': recommendations[9:12]
+        }
+        
+        # Save to mood history
+        try:
+            mood_entry = MoodHistory(
+                user_id=current_user.id,
+                mood=mood_analysis.get('primary_mood', 'Unknown'),
+                movie_title=target_movie['title'],
+                movie_id=target_movie['id'],
+                score=mood_analysis.get('emotional_intensity', 0.0),
+                recommendation_type='AI Generated'
+            )
+            db.session.add(mood_entry)
+            db.session.commit()
+        except Exception as e:
+            logging.error(f"Error saving mood history: {e}")
+        
+        return jsonify({
+            'target_movie': target_movie,
+            'mood_analysis': mood_analysis,
+            'recommendations': categorized_recs
+        })
+        
+    except Exception as e:
+        logging.error(f"Recommendation API error: {e}")
+        return jsonify({'error': 'An error occurred while generating recommendations'}), 500
+
+@app.route('/watchlist')
+@login_required
+def watchlist():
+    user_watchlist = current_user.get_watchlist()
+    return render_template('watchlist.html', watchlist=user_watchlist)
+
+@app.route('/api/like_movie', methods=['POST'])
+@login_required
+def like_movie():
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        
+        if not movie_id:
+            return jsonify({'error': 'Movie ID is required'}), 400
+        
+        # Check if already liked
+        existing_like = LikedMovie.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first()
+        
+        if existing_like:
+            return jsonify({'message': 'Movie already liked'}), 200
+        
+        # Get movie details from TMDB
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        if not movie_details:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Add to liked movies
+        liked_movie = LikedMovie(
+            user_id=current_user.id,
+            movie_id=movie_id,
+            title=movie_details.get('title', ''),
+            poster_path=movie_details.get('poster_path', ''),
+            overview=movie_details.get('overview', ''),
+            release_date=movie_details.get('release_date', ''),
+            genre_ids=json.dumps([genre['id'] for genre in movie_details.get('genres', [])]),
+            vote_average=movie_details.get('vote_average', 0.0)
+        )
+        
+        db.session.add(liked_movie)
+        db.session.commit()
+        
+        return jsonify({'message': 'Movie liked successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Like movie error: {e}")
+        return jsonify({'error': 'An error occurred'}), 500
+
+@app.route('/api/add_to_watchlist', methods=['POST'])
+@login_required
+def add_to_watchlist():
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        
+        if not movie_id:
+            return jsonify({'error': 'Movie ID is required'}), 400
+        
+        # Check if already in watchlist
+        existing_item = WatchlistItem.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first()
+        
+        if existing_item:
+            return jsonify({'message': 'Movie already in watchlist'}), 200
+        
+        # Get movie details from TMDB
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        if not movie_details:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Add to watchlist
+        watchlist_item = WatchlistItem(
+            user_id=current_user.id,
+            movie_id=movie_id,
+            title=movie_details.get('title', ''),
+            poster_path=movie_details.get('poster_path', ''),
+            overview=movie_details.get('overview', ''),
+            release_date=movie_details.get('release_date', ''),
+            genre_ids=json.dumps([genre['id'] for genre in movie_details.get('genres', [])]),
+            vote_average=movie_details.get('vote_average', 0.0)
+        )
+        
+        db.session.add(watchlist_item)
+        db.session.commit()
+        
+        return jsonify({'message': 'Movie added to watchlist successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Add to watchlist error: {e}")
+        return jsonify({'error': 'An error occurred'}), 500
+
+@app.route('/api/remove_from_watchlist', methods=['POST'])
+@login_required
+def remove_from_watchlist():
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        
+        if not movie_id:
+            return jsonify({'error': 'Movie ID is required'}), 400
+        
+        # Find and remove from watchlist
+        watchlist_item = WatchlistItem.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first()
+        
+        if not watchlist_item:
+            return jsonify({'error': 'Movie not found in watchlist'}), 404
+        
+        db.session.delete(watchlist_item)
+        db.session.commit()
+        
+        return jsonify({'message': 'Movie removed from watchlist successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Remove from watchlist error: {e}")
+        return jsonify({'error': 'An error occurred'}), 500
+
+@app.route('/api/movie_details/<int:movie_id>')
+@login_required
+def get_movie_details(movie_id):
+    try:
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        if not movie_details:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Check if user has liked or added to watchlist
+        is_liked = LikedMovie.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first() is not None
+        
+        is_in_watchlist = WatchlistItem.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first() is not None
+        
+        movie_details['is_liked'] = is_liked
+        movie_details['is_in_watchlist'] = is_in_watchlist
+        
+        return jsonify(movie_details)
+        
+    except Exception as e:
+        logging.error(f"Get movie details error: {e}")
+        return jsonify({'error': 'An error occurred'}), 500
