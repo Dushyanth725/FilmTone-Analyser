@@ -1,0 +1,122 @@
+PROJECT NAME: ROLLIT — The Mood-Based Movie AI Engine
+
+🏗 STACK TO USE:
+- Frontend: React + HTML/CSS + Tailwind CSS (optional: Framer Motion for animations)
+- Backend: Python (Flask or FastAPI)
+- Storage: Firebase or local storage (Replit DB works too)
+- APIs:
+  - TMDB API Key: a9d132baf4b93a6b0bce679304676cb0
+  - Gemini Pro API Key: AIzaSyA56-2fY6XtudGiR6HlUKpzdj3cz0LThn0
+
+---
+
+🎯 MAIN GOAL:
+Build a web-based movie app that:
+1. Allows users to login/signup
+2. Recommends movies using AI based on mood, emotional rhythm, and storytelling
+3. Shows a Prime/Netflix-style homepage
+4. Stores liked movies and watchlist permanently
+5. Uses Gemini AI and TMDB data together for hyper-accurate results
+
+---
+
+🌟 FRONTEND REQUIREMENTS (REACT + HTML/CSS):
+
+✅ Login Page
+- Modern UI (like ChatGPT login)
+- Fields: Email, Password
+- On success, redirect to Homepage
+- If user not logged in, restrict access to all internal pages
+
+✅ Signup Page
+- Fields: Email, Password, Confirm Password
+- Firebase/Auth-based user storage
+
+✅ Homepage
+- Fixed dark theme (comic-style: black, white, yellow)
+- Top carousel slideshow (auto-scroll every 3 secs + arrow scroll)
+- Sections (all scrollable horizontally):
+  - 🎯 "Recommended For You" (AI + mood-based from user history)
+  - 📈 "Trending Now" (live from TMDB trending endpoint)
+  - ❤️ "Liked Movies" (auto-updated when user hearts a movie)
+  - ➕ "Watchlist" (movies the user adds to watch later)
+
+✅ Poster Styling:
+- Poster width = ~120px (like Amazon Prime)
+- Slight rounded corners, shadows
+- On hover: slight zoom or glow effect
+
+✅ Movie Detail Popup (on click of poster):
+- Shows:
+  - Poster
+  - Title
+  - Overview
+  - Genre, Cast, Director, Year, Runtime, Country
+  - TMDB Rating, Mood tags (from Gemini)
+  - Buttons: ❤️ Like / ➕ Watchlist
+
+✅ Bottom Navigation (Fixed):
+- Home | Search | Recommend | Watchlist
+
+✅ Search Page:
+- User searches by:
+  - Movie title
+  - Actor name
+  - Director
+- Results shown in horizontal poster format
+
+✅ Recommendation Page:
+- User enters a movie name
+- App sends it to Gemini → analyzes:
+  - Overview
+  - TMDB keywords
+  - Genre + emotional tone
+  - Color palette / narrative dynamics
+- Show 4 types of recs with vibe score:
+  - Soulmate
+  - Mood Match
+  - Hidden Gem
+  - Therapy Match
+
+✅ Watchlist Page:
+- Shows only the user’s saved movies
+- Like a personal Netflix list
+- Stored using Firebase or LocalStorage (Replit-compatible)
+
+---
+
+💡 BACKEND REQUIREMENTS (Python Flask or FastAPI):
+
+✅ Login & Signup:
+- Firebase Auth (or custom JWT system)
+- Securely store session tokens
+
+✅ TMDB Integration:
+- Fetch:
+  - Trending
+  - Movie info
+  - Search by actor/director
+  - Movie metadata
+- TMDB API Key: `a9d132baf4b93a6b0bce679304676cb0`
+
+✅ Gemini AI Integration:
+- Gemini Pro Key: `AIzaSyA56-2fY6XtudGiR6HlUKpzdj3cz0LThn0`
+- On movie search:
+  - Send overview + genre + keywords
+  - Get back mood classification + similar movie vibes
+- Use Gemini results to:
+  - Recommend similar mood-based movies from TMDB
+  - Match by mood, tone, genre, dynamics
+
+✅ Watchlist & Liked Movies Storage:
+- Store separately in DB or Firebase under each user ID:
+```json
+{
+  "users": {
+    "uid_123": {
+      "liked_movies": [ { movie_id, title, timestamp } ],
+      "watchlist": [ { movie_id, title, timestamp } ],
+      "mood_history": [ { mood, movie, score } ]
+    }
+  }
+}
