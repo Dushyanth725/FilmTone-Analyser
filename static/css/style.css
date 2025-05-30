@@ -1,18 +1,18 @@
-/* Comic-Style Dark Theme Variables */
+/* Pure Black Theme Variables */
 :root {
-    --bg-primary: hsl(0 0% 8%); /* #141414 */
-    --bg-secondary: hsl(0 0% 10%); /* #1a1a1a */
-    --bg-tertiary: hsl(0 0% 14%); /* #242424 */
-    --text-primary: hsl(0 0% 95%); /* #f2f2f2 */
-    --text-secondary: hsl(0 0% 75%); /* #bfbfbf */
-    --accent-yellow: hsl(51 100% 50%); /* #ffd700 */
-    --accent-yellow-dark: hsl(45 100% 45%); /* #e6c200 */
-    --danger: hsl(0 75% 55%); /* #dc3545 */
-    --success: hsl(120 50% 50%); /* #28a745 */
-    --warning: hsl(39 100% 50%); /* #ffc107 */
-    --border-color: hsl(0 0% 25%); /* #404040 */
-    --shadow-dark: rgba(0, 0, 0, 0.8);
-    --shadow-yellow: rgba(255, 215, 0, 0.3);
+    --bg-primary: #000000; /* Pure black */
+    --bg-secondary: #111111; /* Slightly lighter black */
+    --bg-tertiary: #222222; /* Card backgrounds */
+    --text-primary: #ffffff; /* Pure white text */
+    --text-secondary: #cccccc; /* Secondary text */
+    --accent-yellow: #ffd700; /* Gold accent */
+    --accent-yellow-dark: #e6c200; /* Darker gold */
+    --danger: #ff4444; /* Red for likes */
+    --success: #44ff44; /* Green for watchlist */
+    --warning: #ffaa00; /* Orange warnings */
+    --border-color: #333333; /* Border color */
+    --shadow-dark: rgba(0, 0, 0, 0.9);
+    --shadow-glow: rgba(255, 255, 255, 0.1);
 }
 
 /* Base Styles */
@@ -23,7 +23,7 @@
 }
 
 body {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Courier New', monospace; /* Square-style font */
     background-color: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;
@@ -60,7 +60,7 @@ body {
     background-color: var(--bg-tertiary) !important;
     border: 2px solid var(--border-color) !important;
     color: var(--text-primary) !important;
-    border-radius: 8px !important;
+    border-radius: 0 !important; /* No curves - square edges */
     padding: 0.75rem 1rem !important;
     font-size: 1rem !important;
     transition: all 0.3s ease !important;
@@ -77,22 +77,22 @@ body {
 }
 
 .comic-btn-primary {
-    background: linear-gradient(135deg, var(--accent-yellow), var(--accent-yellow-dark)) !important;
-    border: none !important;
+    background: var(--accent-yellow) !important;
+    border: 2px solid var(--accent-yellow) !important;
     color: var(--bg-primary) !important;
     font-weight: 600 !important;
     padding: 0.75rem 1.5rem !important;
-    border-radius: 8px !important;
+    border-radius: 0 !important; /* Square edges only */
     text-transform: uppercase !important;
     letter-spacing: 1px !important;
     transition: all 0.3s ease !important;
-    box-shadow: 0 4px 15px var(--shadow-yellow) !important;
+    box-shadow: 0 0 10px var(--shadow-glow) !important;
 }
 
 .comic-btn-primary:hover {
     transform: translateY(-2px) !important;
-    box-shadow: 0 6px 20px var(--shadow-yellow) !important;
-    background: linear-gradient(135deg, var(--accent-yellow-dark), var(--accent-yellow)) !important;
+    box-shadow: 0 0 15px var(--shadow-glow) !important;
+    background: var(--accent-yellow-dark) !important;
 }
 
 .comic-btn-secondary {
@@ -101,7 +101,7 @@ body {
     color: var(--text-primary) !important;
     font-weight: 500 !important;
     padding: 0.75rem 1.5rem !important;
-    border-radius: 8px !important;
+    border-radius: 0 !important; /* Square edges only */
     transition: all 0.3s ease !important;
 }
 
@@ -306,14 +306,15 @@ body {
 /* Movie Posters */
 .movie-poster {
     flex-shrink: 0;
-    width: 160px;
+    width: 120px; /* Narrow width as specified */
     position: relative;
     cursor: pointer;
-    transition: transform 0.3s ease;
+    transition: all 0.3s ease;
 }
 
 .movie-poster:hover {
     transform: scale(1.05);
+    box-shadow: 0 0 20px var(--shadow-glow); /* Hover glow animation */
 }
 
 .movie-poster img {
