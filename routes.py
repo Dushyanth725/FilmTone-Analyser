@@ -396,3 +396,28 @@ def get_movie_details(movie_id):
     except Exception as e:
         logging.error(f"Get movie details error: {e}")
         return jsonify({'error': 'An error occurred'}), 500
+
+@app.route('/profile')
+@login_required
+def profile():
+    # Get user statistics
+    liked_count = LikedMovie.query.filter_by(user_id=current_user.id).count()
+    watchlist_count = WatchlistItem.query.filter_by(user_id=current_user.id).count()
+    mood_history = MoodHistory.query.filter_by(user_id=current_user.id).order_by(MoodHistory.timestamp.desc()).limit(10).all()
+    
+    # Calculate some stats
+    total_interactions = liked_count + watchlist_count
+    recent_moods = [entry.mood for entry in mood_history[:5]]
+    
+    return render_template('profile.html', 
+                         user=current_user,
+                         liked_count=liked_count,
+                         watchlist_count=watchlist_count,
+                         total_interactions=total_interactions,
+                         recent_moods=recent_moods,
+                         mood_history=mood_history)
+
+@app.route('/settings')
+@login_required  
+def settings():
+    return render_template('settings.html')

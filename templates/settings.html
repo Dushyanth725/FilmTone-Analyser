@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <!-- Header -->
+    <header class="settings-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="comic-title">Settings</h1>
+                </div>
+                <div class="col-auto">
+                    <a href="{{ url_for('profile') }}" class="btn comic-btn-secondary">
+                        <i class="fas fa-user me-2"></i>Back to Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="settings-content">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <!-- Settings Menu -->
+                    <div class="settings-menu">
+                        <div class="settings-item">
+                            <div class="settings-icon">
+                                <i class="fas fa-user-cog"></i>
+                            </div>
+                            <div class="settings-details">
+                                <h4>User Preferences</h4>
+                                <p>Customize your movie recommendations and display settings</p>
+                            </div>
+                            <div class="settings-action">
+                                <button class="btn comic-btn-secondary">Configure</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-item">
+                            <div class="settings-icon">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="settings-details">
+                                <h4>About ROLLIT</h4>
+                                <p>Learn more about the mood-based movie recommendation engine</p>
+                            </div>
+                            <div class="settings-action">
+                                <button class="btn comic-btn-secondary" onclick="showAbout()">View</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-item">
+                            <div class="settings-icon">
+                                <i class="fas fa-copyright"></i>
+                            </div>
+                            <div class="settings-details">
+                                <h4>Copyright & Credits</h4>
+                                <p>Attribution and licensing information</p>
+                            </div>
+                            <div class="settings-action">
+                                <button class="btn comic-btn-secondary" onclick="showCopyright()">View</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-item">
+                            <div class="settings-icon">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </div>
+                            <div class="settings-details">
+                                <h4>Logout</h4>
+                                <p>Sign out of your ROLLIT account</p>
+                            </div>
+                            <div class="settings-action">
+                                <a href="{{ url_for('logout') }}" class="btn comic-btn-primary">Logout</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal fade" id="aboutModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content comic-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">About ROLLIT</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Mood-Based Movie Recommendation Engine</h6>
+                <p>ROLLIT analyzes movies based on their emotional tone, themes, and viewer reactions to provide personalized recommendations that match your current mood and preferences.</p>
+                
+                <h6>Features:</h6>
+                <ul>
+                    <li>Intelligent movie matching based on mood analysis</li>
+                    <li>Personalized watchlist and liked movies</li>
+                    <li>Comprehensive movie database powered by TMDB</li>
+                    <li>Clean, aesthetic interface designed for movie lovers</li>
+                </ul>
+                
+                <h6>Data Sources:</h6>
+                <p>Movie data provided by The Movie Database (TMDB). All movie information, ratings, and images are sourced from their comprehensive API.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Copyright Modal -->
+<div class="modal fade" id="copyrightModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content comic-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Copyright & Credits</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>ROLLIT Platform</h6>
+                <p>© 2025 ROLLIT. All rights reserved.</p>
+                
+                <h6>Movie Data</h6>
+                <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+                <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" style="height: 20px; margin: 10px 0;">
+                
+                <h6>Third-Party Services</h6>
+                <ul>
+                    <li>Font Awesome - Icons and fonts</li>
+                    <li>Bootstrap - UI framework</li>
+                    <li>Google Fonts - Typography</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.settings-container {
+    min-height: 100vh;
+    padding-bottom: 100px;
+}
+
+.settings-header {
+    background-color: var(--bg-secondary);
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.settings-content {
+    padding: 0 1rem;
+}
+
+.settings-menu {
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+}
+
+.settings-item {
+    display: flex;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.3s ease;
+}
+
+.settings-item:last-child {
+    border-bottom: none;
+}
+
+.settings-item:hover {
+    background-color: var(--bg-tertiary);
+}
+
+.settings-icon {
+    font-size: 1.5rem;
+    color: var(--accent-yellow);
+    margin-right: 1rem;
+    width: 50px;
+    text-align: center;
+}
+
+.settings-details {
+    flex: 1;
+}
+
+.settings-details h4 {
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+    font-size: 1.1rem;
+}
+
+.settings-details p {
+    color: var(--text-secondary);
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.settings-action {
+    margin-left: 1rem;
+}
+</style>
+
+<script>
+function showAbout() {
+    new bootstrap.Modal(document.getElementById('aboutModal')).show();
+}
+
+function showCopyright() {
+    new bootstrap.Modal(document.getElementById('copyrightModal')).show();
+}
+</script>
+{% endblock %}

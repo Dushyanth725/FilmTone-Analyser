@@ -23,7 +23,7 @@
 }
 
 body {
-    font-family: 'Courier New', monospace; /* Square-style font */
+    font-family: 'Space Mono', 'Courier New', monospace; /* Square-style font */
     background-color: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;

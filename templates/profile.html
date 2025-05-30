@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- Header -->
+    <header class="profile-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="comic-title">Your Profile</h1>
+                </div>
+                <div class="col-auto">
+                    <a href="{{ url_for('settings') }}" class="btn comic-btn-secondary">
+                        <i class="fas fa-cog me-2"></i>Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="profile-content">
+        <div class="container">
+            <!-- Profile Info Card -->
+            <div class="profile-card">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="profile-avatar">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
+                        <button class="btn comic-btn-secondary btn-sm mt-2">
+                            <i class="fas fa-camera me-1"></i>Upload Photo
+                        </button>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="profile-details">
+                            <h2 class="profile-name">{{ user.email }}</h2>
+                            <p class="profile-joined">Member since {{ user.created_at.strftime('%B %Y') }}</p>
+                            
+                            <div class="profile-stats">
+                                <div class="row">
+                                    <div class="col-4">
+                                        <div class="stat-item">
+                                            <div class="stat-number">{{ liked_count }}</div>
+                                            <div class="stat-label">Liked Movies</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="stat-item">
+                                            <div class="stat-number">{{ watchlist_count }}</div>
+                                            <div class="stat-label">Watchlist</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="stat-item">
+                                            <div class="stat-number">{{ total_interactions }}</div>
+                                            <div class="stat-label">Total Activity</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            {% if mood_history %}
+            <div class="activity-section">
+                <h3 class="section-title">
+                    <i class="fas fa-history me-2"></i>Recent Activity
+                </h3>
+                <div class="activity-list">
+                    {% for entry in mood_history %}
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-film"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-title">{{ entry.movie_title }}</div>
+                            <div class="activity-details">
+                                <span class="mood-tag">{{ entry.mood }}</span>
+                                <span class="activity-time">{{ entry.timestamp.strftime('%b %d, %Y') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Mood Summary -->
+            {% if recent_moods %}
+            <div class="mood-summary">
+                <h3 class="section-title">
+                    <i class="fas fa-heart me-2"></i>Your Week Feels Like
+                </h3>
+                <div class="mood-tags">
+                    {% for mood in recent_moods %}
+                    <span class="mood-tag">{{ mood }}</span>
+                    {% endfor %}
+                </div>
+                <p class="mood-description">Based on your recent movie choices and interactions</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-container {
+    min-height: 100vh;
+    padding-bottom: 100px;
+}
+
+.profile-header {
+    background-color: var(--bg-secondary);
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.profile-content {
+    padding: 0 1rem;
+}
+
+.profile-card {
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.profile-avatar {
+    font-size: 4rem;
+    color: var(--accent-yellow);
+    margin-bottom: 1rem;
+}
+
+.profile-name {
+    color: var(--accent-yellow);
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.profile-joined {
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+}
+
+.profile-stats {
+    margin-top: 1rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--accent-yellow);
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.activity-section, .mood-summary {
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    font-size: 1.2rem;
+    color: var(--accent-yellow);
+    margin-right: 1rem;
+}
+
+.activity-title {
+    font-weight: bold;
+    color: var(--text-primary);
+}
+
+.activity-details {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+.mood-tag {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 0;
+    font-size: 0.8rem;
+    font-weight: bold;
+    margin-right: 0.5rem;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+}
+
+.activity-time {
+    margin-left: 1rem;
+}
+
+.mood-description {
+    color: var(--text-secondary);
+    margin-top: 1rem;
+}
+</style>
+{% endblock %}

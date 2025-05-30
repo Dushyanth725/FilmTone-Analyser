@@ -1,0 +1,114 @@
+Update and enhance my Python + HTML movie recommendation app "ROLLIT" using SQL as the database (SQLite/MySQL/PostgreSQL), Gemini API, and TMDB API. Do not use Firebase or React.
+
+This is an interactive recommendation-based platform inspired by Netflix and Amazon Prime. It should run on Python (Flask or FastAPI) with HTML/CSS (and optional JavaScript for animations), using TMDB for movie data and Gemini for intelligent recommendation matching. No mention of "AI" should appear in the UI.
+
+---
+
+🛠️ TECH STACK:
+
+- Backend: Python (Flask or FastAPI)
+- Frontend: HTML + CSS (pure, clean, with optional JS for scroll/animations)
+- Database: SQL (SQLite or MySQL/PostgreSQL)
+- APIs: TMDB API + Gemini API (for backend use only)
+- UI Theme: Minimal, square-based, rich black design
+
+---
+
+✅ MAIN FEATURES TO IMPLEMENT:
+
+1. **Login/Signup System**
+   - Use SQL for storing user credentials
+   - Login → redirects to homepage
+   - Signup → creates user and stores created date
+   - User profile includes:
+     - Email
+     - Profile photo upload
+     - Account created date
+
+2. **Homepage**
+   - Pure black background (no gradient)
+   - Font: “kenyancoffee-regular” or any thin, boxy, square-edged font
+   - Poster layout like Amazon Prime:
+     - Poster width around 120px
+     - Horizontal scrollable movie rows
+     - Square edges (border-radius: 0)
+     - Sections:
+       - Slideshow (auto-scroll every 3 seconds)
+       - Recommended For You (based on watch history and mood)
+       - Trending TV Series
+       - Watchlist
+       - Liked Movies
+   - Add mobile-friendly bottom navigation:
+     - Home | Search | Recommend | Watchlist
+
+3. **Movie Detail Popup**
+   - On clicking a poster, show:
+     - Poster
+     - Title, Year, Runtime, Country, Genre
+     - **Director, Production Company**
+     - **Top 5 Cast names**
+     - Overview: **just 1 sentence summary**
+     - Like ❤️ and Watchlist ➕ buttons (square-shaped)
+   - Buttons must have click/tap animation
+   - Mobile-friendly layout
+
+4. **Search Function**
+   - Search by movie, actor, or director using TMDB
+   - Results shown in horizontal scroll sections
+
+5. **Recommendation Page**
+   - Enter a movie name
+   - Python backend sends to Gemini + TMDB to extract mood, tone, and recommend:
+     - Soulmate Match
+     - Mood Match
+     - Hidden Gem
+     - Therapy Match
+   - Display each:
+     - Poster, Title, Short reason, Mood tags
+     - Vibe score as visual bar (no mention of AI)
+
+6. **Watchlist & Liked Movies**
+   - Store liked and watchlist movies in SQL (user-based)
+   - Show them in separate sections on homepage
+   - Option to remove entries
+
+7. **User Profile Page**
+   - Profile photo
+   - Email and created date
+   - Total movies watched, mood stats
+   - Genre preferences (based on likes/history)
+
+8. **Settings Page**
+   - Link to:
+     - About
+     - Copyright
+     - Preferences
+     - Logout
+
+9. **UI Design Guidelines**
+   - Font: “kenyancoffee-regular” or similar box-style font
+   - Background: #000000 pure black only (no gradients)
+   - All UI elements must be square (border-radius: 0)
+   - Remove all emojis — use clean SVG icons or text labels
+   - Clickable buttons must have smooth hover or tap animation
+   - Layout must be elegant, simple, and aesthetic
+
+10. **Interactive User Features**
+   - Mood log option: “How do you feel today?” → stores mood
+   - Personalized “Your week feels like…” summary
+   - Time watched, recent activity, and small mood-based banners
+   - Encourage longer session time with smooth animations, scrolls, and engaging layouts (no games)
+
+---
+
+⚠️ ISSUES TO FIX:
+- Some poster images not loading (fix broken link fallback)
+- Overview text is too long: limit to **just 1 line**
+- Any gradient background → replace with **solid rich black**
+- Remove the word “AI” from all parts of the UI
+
+---
+
+🎯 GOAL:
+Make the app look like a comic-inspired Netflix with black-and-white elegance. Provide rich mood-based recommendations without using the word “AI.” All user interactions should feel modern and mobile-adaptive. Keep it aesthetic, sharp, and focused on engagement.
+
