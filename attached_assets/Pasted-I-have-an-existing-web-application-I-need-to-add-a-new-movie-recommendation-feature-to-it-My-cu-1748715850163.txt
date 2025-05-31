@@ -1,0 +1,68 @@
+I have an existing web application. I need to add a new movie recommendation feature to it.
+
+**My current app structure:**
+* **Frontend:** HTML and JavaScript (standard web page structure).
+* **Backend:** Python (Flask).
+
+**Please provide code modifications to my existing files, rather than creating new ones.**
+
+---
+
+**1. HTML Frontend (`index.html` or relevant HTML file):**
+* **Task:** Add a new section for the movie recommendation UI.
+* **Content:**
+    * A heading: "Find Related Movies".
+    * An `<input type="text" id="movieInput">` for the movie title.
+    * A `<button id="getSuggestionsBtn">` labeled "Get Suggestions".
+    * A `<div id="loadingMessage" class="hidden">` for "Searching..." text.
+    * A `<div id="errorMessage" class="hidden">` to display errors, containing a `<p id="errorText">`.
+    * A `<div id="recommendationsList">` to display the list of recommended movies.
+* **Styling:** Use **Tailwind CSS classes** for basic styling (e.g., `bg-gray-800`, `text-white`, `p-6`, `rounded-lg`, `flex`, `hidden`). Ensure Tailwind CDN is considered if not already present.
+
+---
+
+**2. JavaScript Frontend (your existing JS file):**
+* **Task:** Add new JavaScript code to handle the new UI elements.
+* **Functionality:**
+    * Get references to the HTML elements: `movieInput`, `getSuggestionsBtn`, `loadingMessage`, `errorMessageDiv`, `errorText`, `recommendationsList`.
+    * Attach an `async` `click` event listener to `getSuggestionsBtn`.
+    * Inside the event listener:
+        * Get the `movieTitle` from `movieInput`.
+        * **Implement UI state changes:** Show loading, hide errors/results, disable button.
+        * Make a `POST` `fetch` request to `/api/recommend_movie` on the Flask backend. Send `movie_title` as JSON in the request body.
+        * **Handle response:** If `response.ok`, parse JSON `data.recommendations`. Iterate through `recommendations` (each having `title` and `reason`) and append new `<li>` elements to `recommendationsList`.
+        * **Handle errors:** `catch` block should update `errorMessageDiv` and `errorText`.
+        * **`finally` block:** Hide loading, enable button.
+
+---
+
+**3. Python Backend (Flask - `app.py` or relevant backend file):**
+* **Task:** Add a new Flask API endpoint to handle recommendation requests.
+* **Route:** Create a `POST` route: `/api/recommend_movie`.
+* **Logic within the route:**
+    * Get `movie_title` from `request.get_json()`.
+    * **Construct Gemini Prompt:** Formulate a string like: `"As a highly knowledgeable movie recommendation AI, suggest 5 movies that are similar to \"{movie_title}\". For each suggestion, provide a brief reason for its similarity, considering factors like genre, director, actors, themes, and overall mood. Focus on well-known and critically acclaimed films."`
+    * **Call Gemini API:**
+        * Use `requests.post` to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`.
+        * **Crucially, include `generationConfig` with `responseMimeType: "application/json"` and `responseSchema` for structured JSON output from Gemini.**
+        * **`responseSchema`:**
+            ```json
+            {
+              "type": "ARRAY",
+              "items": {
+                "type": "OBJECT",
+                "properties": {
+                  "title": { "type": "STRING" },
+                  "reason": { "type": "STRING" }
+                },
+                "required": ["title", "reason"]
+              }
+            }
+            ```
+        * Access `GEMINI_API_KEY` from environment variables (e.g., `os.getenv('GEMINI_API_KEY')`).
+    * **Process Gemini Response:**
+        * Parse the JSON response from Gemini. The actual JSON string from Gemini will be within `result['candidates'][0]['content']['parts'][0]['text']`. Use `json.loads()` on this string.
+        * Ensure the parsed data is a `list`.
+    * **Return to Frontend:** `jsonify` the recommendations (e.g., `{'recommendations': [...]}`) to the frontend with a 200 status.
+    * **Error Handling:** Implement `try-except` blocks for `requests` errors and general exceptions. Return JSON error messages and appropriate HTTP status codes (e.g., 400, 500).
+

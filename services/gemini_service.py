@@ -7,11 +7,17 @@ from typing import Dict, Optional
 class GeminiService:
     def __init__(self):
         self.api_key = os.environ.get('GEMINI_API_KEY')
+        self.model = None
         if self.api_key:
-            genai.configure(api_key=self.api_key)
-            self.model = genai.GenerativeModel('gemini-1.5-flash')
+            try:
+                genai.configure(api_key=self.api_key)
+                self.model = genai.GenerativeModel('gemini-1.5-flash')
+                logging.info("Gemini service initialized successfully")
+            except Exception as e:
+                logging.error(f"Failed to initialize Gemini service: {e}")
+                self.model = None
         else:
-            self.model = None
+            logging.warning("GEMINI_API_KEY not found in environment variables")
     
     def analyze_movie_mood(self, movie_data: Dict) -> Dict:
         """Analyze a movie's mood and emotional characteristics"""
@@ -27,32 +33,39 @@ class GeminiService:
                 'vote_average': movie_data.get('vote_average', 0)
             }
             
-            prompt = self._create_mood_analysis_prompt(movie_info)
-            
-            try:
-                response = self.model.generate_content(prompt)
+            # If Gemini is available, use AI analysis
+            if self.model:
+                prompt = self._create_mood_analysis_prompt(movie_info)
                 
-                if response and response.text:
-                    # Clean the response text
-                    response_text = response.text.strip()
+                try:
+                    response = self.model.generate_content(prompt)
                     
-                    # Try to extract JSON from the response
-                    if response_text.startswith('```json'):
-                        response_text = response_text.replace('```json', '').replace('```', '').strip()
-                    elif response_text.startswith('```'):
-                        response_text = response_text.replace('```', '').strip()
-                    
-                    try:
-                        analysis = json.loads(response_text)
-                        return analysis
-                    except json.JSONDecodeError:
-                        # If JSON parsing fails, create a basic analysis
-                        logging.warning("Failed to parse Gemini response as JSON")
+                    if response and response.text:
+                        # Clean the response text
+                        response_text = response.text.strip()
+                        
+                        # Try to extract JSON from the response
+                        if response_text.startswith('```json'):
+                            response_text = response_text.replace('```json', '').replace('```', '').strip()
+                        elif response_text.startswith('```'):
+                            response_text = response_text.replace('```', '').strip()
+                        
+                        try:
+                            analysis = json.loads(response_text)
+                            logging.info("Successfully generated AI mood analysis")
+                            return analysis
+                        except json.JSONDecodeError:
+                            # If JSON parsing fails, create a basic analysis
+                            logging.warning("Failed to parse Gemini response as JSON, using fallback")
+                            return self._create_fallback_analysis(movie_info)
+                    else:
+                        logging.warning("Empty response from Gemini, using fallback")
                         return self._create_fallback_analysis(movie_info)
-                else:
+                except Exception as gemini_error:
+                    logging.error(f"Gemini API error: {gemini_error}, using fallback analysis")
                     return self._create_fallback_analysis(movie_info)
-            except Exception as gemini_error:
-                logging.error(f"Gemini API error: {gemini_error}")
+            else:
+                logging.info("Gemini not available, using enhanced fallback analysis")
                 return self._create_fallback_analysis(movie_info)
                 
         except Exception as e:
@@ -100,49 +113,152 @@ class GeminiService:
         return prompt
     
     def _create_fallback_analysis(self, movie_info: Dict) -> Dict:
-        """Create a basic fallback analysis when AI fails"""
+        """Create an enhanced fallback analysis when AI is not available"""
         genres = movie_info.get('genres', [])
+        title = movie_info.get('title', 'Unknown')
+        overview = movie_info.get('overview', '')
+        vote_average = movie_info.get('vote_average', 0)
         
-        # Basic mood mapping based on genres
+        # Enhanced mood mapping based on genres
         mood_mapping = {
-            'Horror': {'primary_mood': 'dark', 'emotional_intensity': 0.9},
-            'Comedy': {'primary_mood': 'uplifting', 'emotional_intensity': 0.7},
-            'Romance': {'primary_mood': 'romantic', 'emotional_intensity': 0.6},
-            'Action': {'primary_mood': 'intense', 'emotional_intensity': 0.8},
-            'Drama': {'primary_mood': 'emotional', 'emotional_intensity': 0.7},
-            'Thriller': {'primary_mood': 'suspenseful', 'emotional_intensity': 0.8},
-            'Science Fiction': {'primary_mood': 'thought-provoking', 'emotional_intensity': 0.6},
-            'Fantasy': {'primary_mood': 'imaginative', 'emotional_intensity': 0.6}
+            'Horror': {
+                'primary_mood': 'dark', 
+                'emotional_intensity': 0.9,
+                'tags': ['suspenseful', 'intense', 'thrilling'],
+                'tone': 'serious',
+                'emotions': ['fear', 'tension']
+            },
+            'Comedy': {
+                'primary_mood': 'uplifting', 
+                'emotional_intensity': 0.7,
+                'tags': ['funny', 'lighthearted', 'entertaining'],
+                'tone': 'lighthearted',
+                'emotions': ['joy', 'laughter']
+            },
+            'Romance': {
+                'primary_mood': 'romantic', 
+                'emotional_intensity': 0.6,
+                'tags': ['heartwarming', 'emotional', 'touching'],
+                'tone': 'tender',
+                'emotions': ['love', 'warmth']
+            },
+            'Action': {
+                'primary_mood': 'intense', 
+                'emotional_intensity': 0.8,
+                'tags': ['exciting', 'fast-paced', 'adrenaline'],
+                'tone': 'energetic',
+                'emotions': ['excitement', 'thrill']
+            },
+            'Drama': {
+                'primary_mood': 'emotional', 
+                'emotional_intensity': 0.7,
+                'tags': ['thoughtful', 'moving', 'character-driven'],
+                'tone': 'serious',
+                'emotions': ['empathy', 'reflection']
+            },
+            'Thriller': {
+                'primary_mood': 'suspenseful', 
+                'emotional_intensity': 0.8,
+                'tags': ['tense', 'gripping', 'mysterious'],
+                'tone': 'intense',
+                'emotions': ['suspense', 'anxiety']
+            },
+            'Science Fiction': {
+                'primary_mood': 'thought-provoking', 
+                'emotional_intensity': 0.6,
+                'tags': ['innovative', 'cerebral', 'futuristic'],
+                'tone': 'contemplative',
+                'emotions': ['wonder', 'curiosity']
+            },
+            'Fantasy': {
+                'primary_mood': 'imaginative', 
+                'emotional_intensity': 0.6,
+                'tags': ['magical', 'adventurous', 'escapist'],
+                'tone': 'whimsical',
+                'emotions': ['wonder', 'adventure']
+            },
+            'Mystery': {
+                'primary_mood': 'intriguing', 
+                'emotional_intensity': 0.7,
+                'tags': ['puzzling', 'mysterious', 'engaging'],
+                'tone': 'cerebral',
+                'emotions': ['curiosity', 'intrigue']
+            },
+            'Adventure': {
+                'primary_mood': 'exciting', 
+                'emotional_intensity': 0.7,
+                'tags': ['thrilling', 'exploratory', 'bold'],
+                'tone': 'adventurous',
+                'emotions': ['excitement', 'freedom']
+            }
         }
         
-        # Determine primary mood from genres
+        # Determine primary characteristics from first genre
         primary_mood = 'balanced'
         emotional_intensity = 0.5
+        emotional_tags = ['engaging']
+        narrative_tone = 'entertaining'
+        target_emotions = ['entertainment']
         
+        if genres:
+            first_genre = genres[0]
+            if first_genre in mood_mapping:
+                mapping = mood_mapping[first_genre]
+                primary_mood = mapping['primary_mood']
+                emotional_intensity = mapping['emotional_intensity']
+                emotional_tags = mapping['tags']
+                narrative_tone = mapping['tone']
+                target_emotions = mapping['emotions']
+        
+        # Create mood scores based on genres
+        mood_scores = {
+            'happiness': 0.3,
+            'sadness': 0.2,
+            'excitement': 0.4,
+            'fear': 0.1,
+            'romance': 0.2,
+            'suspense': 0.3
+        }
+        
+        # Adjust mood scores based on genres
         for genre in genres:
-            if genre in mood_mapping:
-                primary_mood = mood_mapping[genre]['primary_mood']
-                emotional_intensity = mood_mapping[genre]['emotional_intensity']
-                break
+            if genre == 'Comedy':
+                mood_scores['happiness'] = 0.8
+                mood_scores['excitement'] = 0.7
+            elif genre == 'Horror':
+                mood_scores['fear'] = 0.9
+                mood_scores['suspense'] = 0.8
+                mood_scores['happiness'] = 0.1
+            elif genre == 'Romance':
+                mood_scores['romance'] = 0.8
+                mood_scores['happiness'] = 0.6
+            elif genre == 'Action':
+                mood_scores['excitement'] = 0.8
+                mood_scores['suspense'] = 0.6
+            elif genre == 'Drama':
+                mood_scores['sadness'] = 0.5
+                mood_scores['happiness'] = 0.4
+            elif genre == 'Thriller':
+                mood_scores['suspense'] = 0.9
+                mood_scores['fear'] = 0.6
+        
+        # Generate rationale
+        genre_text = ', '.join(genres) if genres else 'general entertainment'
+        rating_text = f" with a {vote_average}/10 rating" if vote_average > 0 else ""
+        
+        rationale = f"Genre-based analysis of {genre_text}{rating_text}. The {primary_mood} mood profile suggests strong {narrative_tone} storytelling."
         
         return {
             'primary_mood': primary_mood,
             'emotional_intensity': emotional_intensity,
-            'emotional_tags': genres[:3],
-            'narrative_tone': 'engaging',
+            'emotional_tags': emotional_tags,
+            'narrative_tone': narrative_tone,
             'color_palette': 'varied',
             'pacing': 'moderate',
             'themes': genres,
-            'target_emotions': ['entertainment', 'engagement'],
-            'mood_score': {
-                'happiness': 0.5,
-                'sadness': 0.3,
-                'excitement': 0.6,
-                'fear': 0.2,
-                'romance': 0.3,
-                'suspense': 0.4
-            },
-            'recommendation_rationale': f"Based on genre analysis of {', '.join(genres)}"
+            'target_emotions': target_emotions,
+            'mood_score': mood_scores,
+            'recommendation_rationale': rationale
         }
     
     def get_movie_recommendations_prompt(self, mood_analysis: Dict, user_preferences: Dict = None) -> str:
