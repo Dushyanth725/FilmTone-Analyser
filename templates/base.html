@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,6 +16,88 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <style>
+        /* Theme Variables */
+        :root {
+            /* Dark Theme (Default) */
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #333333;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --text-muted: #999999;
+            --accent-yellow: #ffd700;
+            --accent-orange: #ff6b35;
+            --border-color: #444444;
+            --shadow-dark: rgba(0, 0, 0, 0.5);
+            --shadow-light: rgba(255, 255, 255, 0.1);
+        }
+        
+        [data-theme="light"] {
+            /* Light Theme */
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-tertiary: #e9ecef;
+            --text-primary: #212529;
+            --text-secondary: #495057;
+            --text-muted: #6c757d;
+            --accent-yellow: #ffc107;
+            --accent-orange: #fd7e14;
+            --border-color: #dee2e6;
+            --shadow-dark: rgba(0, 0, 0, 0.15);
+            --shadow-light: rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Apply theme variables to body */
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        /* Theme toggle button */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--accent-yellow);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 4px 15px var(--shadow-dark);
+        }
+        
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            background: var(--accent-orange);
+        }
+        
+        /* Update existing elements to use theme variables */
+        .alert {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+        }
+        
+        .modal-header, .modal-body {
+            color: var(--text-primary);
+        }
+    </style>
 </head>
 <body>
     <!-- Flash Messages -->

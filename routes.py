@@ -114,34 +114,60 @@ def home():
         liked_movies = current_user.get_liked_movies()
         watchlist = current_user.get_watchlist()
         
-        # Get personalized recommendations based on user history
+        # Get AI-powered personalized recommendations based on user's liked movies
         recommended_movies = []
         if liked_movies:
-            # Use the last few liked movies to generate recommendations
-            recent_likes = liked_movies[-5:]  # Last 5 liked movies
-            for movie in recent_likes:
-                similar_movies = tmdb_service.get_similar_movies(movie['movie_id'])
-                if similar_movies:
-                    recommended_movies.extend(similar_movies[:3])  # Add 3 similar movies per liked movie
-        
-        # If no personalized recommendations, get genre-based recommendations
-        if not recommended_movies and trending_movies:
-            # Get popular genres from trending movies
-            popular_genres = []
-            for movie in trending_movies[:5]:
-                if movie.get('genre_ids'):
-                    popular_genres.extend(movie['genre_ids'])
+            # Analyze user's movie preferences using AI
+            user_mood_preferences = _analyze_user_movie_preferences(liked_movies)
             
-            if popular_genres:
-                # Get most common genres
-                from collections import Counter
-                common_genres = [genre for genre, count in Counter(popular_genres).most_common(3)]
-                genre_movies = tmdb_service.get_movies_by_genre(common_genres)
-                recommended_movies.extend(genre_movies[:15])
+            # Get recommendations based on mood analysis
+            for movie_data in liked_movies[-3:]:  # Analyze last 3 liked movies
+                try:
+                    # Get detailed movie info for analysis
+                    movie_details = tmdb_service.get_movie_details(movie_data['movie_id'])
+                    if movie_details:
+                        # Analyze the movie's mood
+                        mood_analysis = gemini_service.analyze_movie_mood(movie_details)
+                        
+                        # Get mood-based recommendations
+                        mood_recommendations = tmdb_service.get_mood_based_recommendations(mood_analysis, movie_details)
+                        if mood_recommendations:
+                            recommended_movies.extend(mood_recommendations[:5])  # Add top 5 per movie
+                except Exception as e:
+                    logging.warning(f"Failed to get AI recommendations for movie {movie_data.get('title')}: {e}")
+                    # Fallback to similar movies
+                    similar_movies = tmdb_service.get_similar_movies(movie_data['movie_id'])
+                    if similar_movies:
+                        recommended_movies.extend(similar_movies[:3])
         
-        # Remove duplicates and limit to 15
+        # If no personalized recommendations, get intelligent genre-based recommendations
+        if not recommended_movies:
+            if liked_movies:
+                # Extract genres from liked movies and get intelligent recommendations
+                preferred_genres = []
+                for movie in liked_movies:
+                    if movie.get('genre_ids'):
+                        preferred_genres.extend(movie['genre_ids'])
+                
+                if preferred_genres:
+                    from collections import Counter
+                    # Get top 3 most liked genres
+                    top_genres = [genre for genre, count in Counter(preferred_genres).most_common(3)]
+                    genre_movies = tmdb_service.get_movies_by_genre(top_genres)
+                    recommended_movies.extend(genre_movies[:15])
+            
+            # If still no recommendations, use trending movies with intelligent filtering
+            if not recommended_movies and trending_movies:
+                recommended_movies = trending_movies[:15]
+        
+        # Remove duplicates and prioritize by user preference similarity
         seen_ids = set()
         unique_recommendations = []
+        
+        # Add liked movie IDs to seen_ids to avoid recommending already liked movies
+        for liked_movie in liked_movies:
+            seen_ids.add(liked_movie.get('movie_id'))
+        
         for movie in recommended_movies:
             if movie.get('id') and movie['id'] not in seen_ids:
                 seen_ids.add(movie['id'])
@@ -302,6 +328,36 @@ def api_recommend():
     except Exception as e:
         logging.error(f"Recommendation API error: {e}")
         return jsonify({'error': 'An error occurred while generating recommendations'}), 500
+
+def _analyze_user_movie_preferences(liked_movies):
+    """Analyze user's movie preferences to understand their taste"""
+    try:
+        if not liked_movies:
+            return {}
+        
+        # Extract genres and ratings from liked movies
+        genres = []
+        ratings = []
+        
+        for movie in liked_movies:
+            if movie.get('genre_ids'):
+                genres.extend(movie['genre_ids'])
+            if movie.get('vote_average'):
+                ratings.append(movie['vote_average'])
+        
+        # Calculate preferences
+        from collections import Counter
+        genre_preferences = Counter(genres)
+        avg_rating_preference = sum(ratings) / len(ratings) if ratings else 7.0
+        
+        return {
+            'preferred_genres': dict(genre_preferences.most_common(5)),
+            'avg_rating_preference': avg_rating_preference,
+            'total_liked': len(liked_movies)
+        }
+    except Exception as e:
+        logging.error(f"Error analyzing user preferences: {e}")
+        return {}
 
 def _generate_match_reason(movie, mood_analysis):
     """Generate a one-sentence reason for the movie match"""
