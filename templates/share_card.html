@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - Movie Recommendation | ROLLIT</title>
+    
+    <!-- Meta tags for social sharing -->
+    <meta property="og:title" content="Movie Recommendation: {{ movie.title }}">
+    <meta property="og:description" content="{{ mood_analysis.recommendation_rationale[:160] }}">
+    <meta property="og:image" content="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/500x750/333/fff?text=No+Poster{% endif %}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ROLLIT">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Movie Recommendation: {{ movie.title }}">
+    <meta name="twitter:description" content="{{ mood_analysis.recommendation_rationale[:160] }}">
+    <meta name="twitter:image" content="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/500x750/333/fff?text=No+Poster{% endif %}">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent-yellow: #ffd700;
+            --accent-orange: #ff6b35;
+            --border-color: #333333;
+            --gradient-primary: linear-gradient(135deg, #ffd700, #ff6b35);
+            --gradient-dark: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+            --shadow-glow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .share-card-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--gradient-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.1) 50%, transparent 60%);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0%, 100% { transform: translateX(-100%); }
+            50% { transform: translateX(100%); }
+        }
+
+        .card-title {
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            font-size: 2rem;
+            color: #000;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin: 0;
+        }
+
+        .card-subtitle {
+            color: #333;
+            font-weight: 600;
+            margin: 5px 0 0 0;
+        }
+
+        .movie-showcase {
+            display: flex;
+            gap: 30px;
+            padding: 30px;
+            align-items: flex-start;
+        }
+
+        .movie-poster {
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .movie-poster img {
+            width: 200px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 15px;
+            border: 3px solid var(--accent-yellow);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .rating-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: var(--gradient-primary);
+            color: #000;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .movie-details {
+            flex: 1;
+        }
+
+        .movie-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-yellow);
+            margin: 0 0 10px 0;
+        }
+
+        .movie-info {
+            color: var(--text-secondary);
+            margin: 10px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .movie-overview {
+            margin: 20px 0;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .mood-analysis {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .mood-title {
+            color: var(--accent-yellow);
+            font-weight: 700;
+            margin: 0 0 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mood-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .mood-tag {
+            background: var(--gradient-primary);
+            color: #000;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .recommendations-section {
+            padding: 30px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .recommendations-title {
+            color: var(--accent-yellow);
+            font-weight: 700;
+            margin: 0 0 20px 0;
+            text-align: center;
+        }
+
+        .recommendations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .recommendation-item {
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .recommendation-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .recommendation-poster {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            margin-bottom: 8px;
+        }
+
+        .recommendation-title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.3;
+        }
+
+        .share-actions {
+            background: var(--bg-secondary);
+            padding: 20px 30px;
+            border-top: 2px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .share-btn {
+            background: var(--gradient-primary);
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .share-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            color: #000;
+        }
+
+        .footer-branding {
+            text-align: center;
+            padding: 15px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .rollit-logo {
+            color: var(--accent-yellow);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .movie-showcase {
+                flex-direction: column;
+                text-align: center;
+                gap: 20px;
+            }
+            
+            .movie-poster img {
+                width: 150px;
+                height: 225px;
+            }
+            
+            .card-title {
+                font-size: 1.5rem;
+            }
+            
+            .movie-title {
+                font-size: 1.4rem;
+            }
+            
+            .recommendations-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            }
+        }
+
+        .custom-message {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid var(--accent-yellow);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            font-style: italic;
+            color: var(--accent-yellow);
+        }
+    </style>
+</head>
+<body>
+    <div class="share-card-container">
+        <!-- Card Header -->
+        <div class="card-header">
+            <h1 class="card-title">Movie Recommendation</h1>
+            <p class="card-subtitle">Curated by ROLLIT</p>
+        </div>
+
+        <!-- Movie Showcase -->
+        <div class="movie-showcase">
+            <div class="movie-poster">
+                <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                     alt="{{ movie.title }}">
+                {% if movie.vote_average %}
+                <div class="rating-badge">
+                    <i class="fas fa-star"></i> {{ "%.1f"|format(movie.vote_average) }}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="movie-details">
+                <h2 class="movie-title">{{ movie.title }}</h2>
+                
+                <div class="movie-info">
+                    {% if movie.release_date %}
+                    <div class="info-item">
+                        <i class="fas fa-calendar"></i>
+                        <span>{{ movie.release_date[:4] }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if movie.runtime %}
+                    <div class="info-item">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ movie.runtime }} min</span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if movie.genres %}
+                    <div class="info-item">
+                        <i class="fas fa-tags"></i>
+                        <span>{{ movie.genres[:3]|map(attribute='name')|join(', ') }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                {% if movie.overview %}
+                <p class="movie-overview">{{ movie.overview[:200] }}{% if movie.overview|length > 200 %}...{% endif %}</p>
+                {% endif %}
+
+                <!-- Mood Analysis -->
+                <div class="mood-analysis">
+                    <h3 class="mood-title">
+                        <i class="fas fa-brain"></i>
+                        Mood Profile
+                    </h3>
+                    
+                    {% if mood_analysis.emotional_tags %}
+                    <div class="mood-tags">
+                        {% for tag in mood_analysis.emotional_tags[:4] %}
+                        <span class="mood-tag">{{ tag|title }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <p>{{ mood_analysis.recommendation_rationale }}</p>
+                </div>
+                
+                <!-- Custom Message -->
+                {% if session.get('card_data_' + movie.id|string, {}).get('message') %}
+                <div class="custom-message">
+                    <i class="fas fa-quote-left"></i>
+                    {{ session.get('card_data_' + movie.id|string, {}).get('message') }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recommendations Section -->
+        {% if similar_movies %}
+        <div class="recommendations-section">
+            <h3 class="recommendations-title">
+                <i class="fas fa-film"></i>
+                If you liked this, you might also enjoy
+            </h3>
+            
+            <div class="recommendations-grid">
+                {% for rec_movie in similar_movies %}
+                <div class="recommendation-item">
+                    <img src="{% if rec_movie.poster_path %}https://image.tmdb.org/t/p/w300{{ rec_movie.poster_path }}{% else %}https://via.placeholder.com/150x225/333/fff?text=No+Poster{% endif %}" 
+                         alt="{{ rec_movie.title }}" 
+                         class="recommendation-poster">
+                    <div class="recommendation-title">{{ rec_movie.title }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Share Actions -->
+        <div class="share-actions">
+            <button class="share-btn" onclick="shareOnTwitter()">
+                <i class="fab fa-twitter"></i>
+                Twitter
+            </button>
+            <button class="share-btn" onclick="shareOnFacebook()">
+                <i class="fab fa-facebook"></i>
+                Facebook
+            </button>
+            <button class="share-btn" onclick="copyLink()">
+                <i class="fas fa-link"></i>
+                Copy Link
+            </button>
+            <button class="share-btn" onclick="downloadCard()">
+                <i class="fas fa-download"></i>
+                Download
+            </button>
+        </div>
+
+        <!-- Footer Branding -->
+        <div class="footer-branding">
+            Powered by <span class="rollit-logo">ROLLIT</span> - Your AI Movie Companion
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        function shareOnTwitter() {
+            const text = `Check out this movie recommendation: {{ movie.title }}! {{ mood_analysis.recommendation_rationale[:100] }}`;
+            const url = window.location.href;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        function shareOnFacebook() {
+            const url = window.location.href;
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        function copyLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                // Show temporary success message
+                const btn = event.target.closest('.share-btn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                }, 2000);
+            });
+        }
+
+        function downloadCard() {
+            // Simple implementation - in a real app, you might use html2canvas
+            window.print();
+        }
+
+        // Add smooth animations on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.querySelector('.share-card-container');
+            container.style.opacity = '0';
+            container.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                container.style.transition = 'all 0.6s ease';
+                container.style.opacity = '1';
+                container.style.transform = 'translateY(0)';
+            }, 100);
+        });
+    </script>
+</body>
+</html>

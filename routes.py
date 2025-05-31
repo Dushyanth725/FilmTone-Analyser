@@ -1,6 +1,7 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
 import json
 import logging
 
@@ -497,3 +498,69 @@ def profile():
 @login_required  
 def settings():
     return render_template('settings.html')
+
+@app.route('/share/card/<int:movie_id>')
+def share_card(movie_id):
+    """Display a shareable movie recommendation card"""
+    try:
+        # Get movie details from TMDB
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        if not movie_details:
+            flash('Movie not found.', 'error')
+            return redirect(url_for('home'))
+        
+        # Get mood analysis for the movie
+        mood_analysis = gemini_service.analyze_movie_mood(movie_details)
+        
+        # Get similar movies for recommendations
+        similar_movies = tmdb_service.get_similar_movies(movie_id)[:6]
+        
+        return render_template('share_card.html', 
+                             movie=movie_details,
+                             mood_analysis=mood_analysis,
+                             similar_movies=similar_movies)
+    except Exception as e:
+        logging.error(f"Share card error: {e}")
+        flash('An error occurred while generating the card.', 'error')
+        return redirect(url_for('home'))
+
+@app.route('/api/generate_card', methods=['POST'])
+@login_required
+def generate_card():
+    """Generate a shareable recommendation card"""
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        card_style = data.get('card_style', 'default')
+        custom_message = data.get('custom_message', '')
+        
+        if not movie_id:
+            return jsonify({'error': 'Movie ID is required'}), 400
+        
+        # Get movie details
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        if not movie_details:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Generate shareable URL
+        share_url = url_for('share_card', movie_id=movie_id, _external=True)
+        
+        # Store card data in session for customization
+        session[f'card_data_{movie_id}'] = {
+            'style': card_style,
+            'message': custom_message,
+            'generated_by': current_user.email,
+            'timestamp': datetime.utcnow().isoformat()
+        }
+        
+        return jsonify({
+            'success': True,
+            'share_url': share_url,
+            'movie': movie_details,
+            'card_style': card_style,
+            'message': custom_message
+        })
+        
+    except Exception as e:
+        logging.error(f"Generate card error: {e}")
+        return jsonify({'error': 'An error occurred while generating the card'}), 500

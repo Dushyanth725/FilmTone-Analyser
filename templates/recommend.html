@@ -283,6 +283,9 @@ function populateMoodMatchedMovies(movies) {
                         <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist(${movie.id})" title="Add to Watchlist">
                             <i class="fas fa-plus"></i>
                         </button>
+                        <button class="action-btn" onclick="event.stopPropagation(); shareMovie(${movie.id}, '${movie.title.replace(/'/g, \"\\'\")}')" title="Share">
+                            <i class="fas fa-share-alt"></i>
+                        </button>
                     </div>
                     <div class="poster-info">
                         <p class="poster-title">${movie.title}</p>
