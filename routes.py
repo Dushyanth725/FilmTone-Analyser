@@ -59,6 +59,9 @@ def login():
     
     return render_template('login.html')
 
+# Initialize SMS service
+sms_service = SMSService()
+
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if current_user.is_authenticated:
@@ -101,6 +104,149 @@ def signup():
             flash('An error occurred during registration. Please try again.', 'error')
     
     return render_template('signup.html')
+
+# SMS OTP Authentication Routes
+@app.route('/auth/send-otp', methods=['POST'])
+def send_otp():
+    """Send OTP for phone verification"""
+    data = request.get_json()
+    phone_number = data.get('phone_number')
+    postal_code = data.get('postal_code')
+    
+    if not phone_number or not postal_code:
+        return jsonify({'success': False, 'message': 'Phone number and postal code required'})
+    
+    # Generate OTP
+    otp_code = sms_service.generate_otp()
+    
+    # Store OTP temporarily in session (in production, use database)
+    session['pending_otp'] = {
+        'phone_number': phone_number,
+        'postal_code': postal_code,
+        'otp_code': otp_code,
+        'expires_at': sms_service.get_otp_expiry_time().isoformat()
+    }
+    
+    # Send OTP via SMS
+    if sms_service.send_otp(phone_number, otp_code):
+        return jsonify({'success': True, 'message': 'OTP sent successfully'})
+    else:
+        return jsonify({'success': False, 'message': 'Failed to send OTP'})
+
+@app.route('/auth/verify-otp', methods=['POST'])
+def verify_otp():
+    """Verify OTP for phone verification"""
+    data = request.get_json()
+    phone_number = data.get('phone_number')
+    otp_code = data.get('otp_code')
+    
+    if not phone_number or not otp_code:
+        return jsonify({'success': False, 'message': 'Phone number and OTP required'})
+    
+    # Check stored OTP
+    pending_otp = session.get('pending_otp')
+    if not pending_otp:
+        return jsonify({'success': False, 'message': 'No OTP session found'})
+    
+    if (pending_otp['phone_number'] != phone_number or 
+        pending_otp['otp_code'] != otp_code):
+        return jsonify({'success': False, 'message': 'Invalid OTP'})
+    
+    # Check if OTP expired
+    from datetime import datetime
+    expires_at = datetime.fromisoformat(pending_otp['expires_at'])
+    if not sms_service.is_otp_valid(expires_at):
+        return jsonify({'success': False, 'message': 'OTP expired'})
+    
+    # Mark as verified
+    session['phone_verified'] = True
+    return jsonify({'success': True, 'message': 'Phone verified successfully'})
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    """Forgot password page and handler"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        new_password = request.form.get('new_password')
+        reset_token = request.form.get('reset_token')
+        
+        if username and new_password and reset_token:
+            # Reset password
+            reset_data = session.get('password_reset')
+            if (reset_data and 
+                reset_data['username'] == username and 
+                reset_data['token'] == reset_token):
+                
+                user = User.query.filter_by(username=username).first()
+                if user:
+                    user.set_password(new_password)
+                    db.session.commit()
+                    session.pop('password_reset', None)
+                    flash('Password reset successfully. Please log in.', 'success')
+                    return redirect(url_for('login'))
+            
+            flash('Invalid reset request.', 'error')
+    
+    return render_template('forgot_password.html')
+
+@app.route('/auth/forgot-password', methods=['POST'])
+def request_password_reset():
+    """Request password reset OTP"""
+    data = request.get_json()
+    username = data.get('username')
+    
+    if not username:
+        return jsonify({'success': False, 'message': 'Username required'})
+    
+    user = User.query.filter_by(username=username).first()
+    if not user:
+        return jsonify({'success': False, 'message': 'Username not found'})
+    
+    # Generate OTP
+    otp_code = sms_service.generate_otp()
+    
+    # Store reset data in session
+    import secrets
+    reset_token = secrets.token_urlsafe(32)
+    session['password_reset'] = {
+        'username': username,
+        'otp_code': otp_code,
+        'token': reset_token,
+        'expires_at': sms_service.get_otp_expiry_time().isoformat()
+    }
+    
+    # Send reset OTP
+    if sms_service.send_password_reset_otp(user.phone_number, otp_code):
+        return jsonify({'success': True, 'message': 'Reset code sent to your phone'})
+    else:
+        return jsonify({'success': False, 'message': 'Failed to send reset code'})
+
+@app.route('/auth/verify-reset-otp', methods=['POST'])
+def verify_reset_otp():
+    """Verify OTP for password reset"""
+    data = request.get_json()
+    username = data.get('username')
+    otp_code = data.get('otp_code')
+    
+    if not username or not otp_code:
+        return jsonify({'success': False, 'message': 'Username and OTP required'})
+    
+    # Check stored reset data
+    reset_data = session.get('password_reset')
+    if not reset_data:
+        return jsonify({'success': False, 'message': 'No reset session found'})
+    
+    if (reset_data['username'] != username or 
+        reset_data['otp_code'] != otp_code):
+        return jsonify({'success': False, 'message': 'Invalid OTP'})
+    
+    # Check if OTP expired
+    from datetime import datetime
+    expires_at = datetime.fromisoformat(reset_data['expires_at'])
+    if not sms_service.is_otp_valid(expires_at):
+        return jsonify({'success': False, 'message': 'OTP expired'})
+    
+    return jsonify({'success': True, 'reset_token': reset_data['token']})
 
 @app.route('/logout')
 @login_required
@@ -643,82 +789,4 @@ def profile():
 def settings():
     return render_template('settings.html')
 
-@app.route('/auth/firebase', methods=['POST'])
-def firebase_auth():
-    """Handle Firebase authentication"""
-    try:
-        import firebase_admin
-        from firebase_admin import auth as firebase_auth_module
-        from firebase_admin import credentials
-        
-        data = request.get_json()
-        uid = data.get('uid')
-        name = data.get('name')
-        email = data.get('email')
-        id_token = data.get('idToken')
-        
-        if not all([uid, email, id_token]):
-            return jsonify({'success': False, 'message': 'Missing required authentication data'})
-        
-        # Verify it's a Gmail account
-        if not email.endswith('@gmail.com'):
-            return jsonify({'success': False, 'message': 'Only Gmail accounts are allowed'})
-        
-        try:
-            # Initialize Firebase Admin SDK if not already initialized
-            if not firebase_admin._apps:
-                # Use environment variable for Firebase service account
-                firebase_config = os.environ.get('FIREBASE_SERVICE_ACCOUNT_KEY')
-                if firebase_config:
-                    import json
-                    cred = credentials.Certificate(json.loads(firebase_config))
-                    firebase_admin.initialize_app(cred)
-                else:
-                    # Use default credentials or service account file
-                    firebase_admin.initialize_app()
-            
-            # Verify the Firebase ID token
-            decoded_token = firebase_auth_module.verify_id_token(id_token)
-            
-            # Check if the token is valid and matches the user
-            if decoded_token['uid'] != uid or decoded_token['email'] != email:
-                return jsonify({'success': False, 'message': 'Invalid authentication token'})
-            
-            # Check if email is verified
-            if not decoded_token.get('email_verified', False):
-                return jsonify({'success': False, 'message': 'Email not verified. Please verify your email first.'})
-            
-            # Check if user exists
-            user = User.query.filter_by(email=email).first()
-            
-            if user:
-                # Update Firebase information if needed
-                if not user.google_id:
-                    user.google_id = uid
-                    user.is_google_user = True
-                    user.name = name
-                    db.session.commit()
-            else:
-                # Create new user
-                user = User(
-                    email=email,
-                    google_id=uid,
-                    name=name,
-                    is_google_user=True
-                )
-                db.session.add(user)
-                db.session.commit()
-                
-                logging.info(f"New Firebase user created: {email}")
-            
-            # Log the user in
-            login_user(user)
-            return jsonify({'success': True, 'message': 'Login successful'})
-            
-        except Exception as e:
-            logging.error(f"Firebase token verification failed: {e}")
-            return jsonify({'success': False, 'message': 'Invalid Firebase token'})
-            
-    except Exception as e:
-        logging.error(f"Firebase authentication error: {e}")
-        return jsonify({'success': False, 'message': 'Authentication failed. Please try again.'})
+
