@@ -160,11 +160,11 @@
 }
 </style>
 
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js"></script>
+<!-- Firebase SDK v9 -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js';
 
-<script>
 // Firebase configuration - you'll need to provide these values
 const firebaseConfig = {
     apiKey: "{{ firebase_api_key }}",
@@ -176,26 +176,28 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+// Make functions globally available
+window.signInWithGoogle = signInWithGoogle;
 
 function signInWithGoogle() {
-    const provider = new firebase.auth.GoogleAuthProvider();
+    const provider = new GoogleAuthProvider();
     
     // Only allow Gmail accounts
     provider.setCustomParameters({
         'hd': 'gmail.com'
     });
 
-    firebase.auth()
-        .signInWithPopup(provider)
+    signInWithPopup(auth, provider)
         .then((result) => {
             const user = result.user;
             
             // Check if it's a Gmail account
             if (!user.email.endsWith('@gmail.com')) {
                 alert('Only Gmail accounts are allowed.');
-                firebase.auth().signOut();
+                auth.signOut();
                 return;
             }
 
@@ -204,7 +206,7 @@ function signInWithGoogle() {
                 sendUserToBackend(user);
             } else {
                 // Send verification email
-                user.sendEmailVerification().then(() => {
+                sendEmailVerification(user).then(() => {
                     document.getElementById('verification-status').style.display = 'block';
                     document.querySelector('.google-signin-container').style.display = 'none';
                     

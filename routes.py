@@ -52,9 +52,16 @@ def login():
         else:
             flash('Invalid email or password.', 'error')
     
-    # Pass Google Client ID to template
-    google_client_id = os.environ.get('GOOGLE_CLIENT_ID', '')
-    return render_template('login.html', google_client_id=google_client_id)
+    # Pass Firebase configuration to template
+    firebase_config = {
+        'firebase_api_key': os.environ.get('FIREBASE_API_KEY', ''),
+        'firebase_auth_domain': os.environ.get('FIREBASE_AUTH_DOMAIN', ''),
+        'firebase_project_id': os.environ.get('FIREBASE_PROJECT_ID', ''),
+        'firebase_storage_bucket': os.environ.get('FIREBASE_STORAGE_BUCKET', ''),
+        'firebase_messaging_sender_id': os.environ.get('FIREBASE_MESSAGING_SENDER_ID', ''),
+        'firebase_app_id': os.environ.get('FIREBASE_APP_ID', '')
+    }
+    return render_template('login.html', **firebase_config)
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
