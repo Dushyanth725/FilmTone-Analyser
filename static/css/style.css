@@ -229,7 +229,7 @@ body {
 /* Hero Carousel */
 .hero-carousel {
     margin-bottom: 3rem;
-    border-radius: 15px;
+    border-radius: 0;
     overflow: hidden;
     box-shadow: 0 10px 30px var(--shadow-dark);
 }

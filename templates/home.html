@@ -45,7 +45,6 @@
                     <div class="hero-slide" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('{% if movie.backdrop_path %}https://image.tmdb.org/t/p/w1280{{ movie.backdrop_path }}{% else %}https://via.placeholder.com/1280x720/333/fff?text=No+Image{% endif %}');">
                         <div class="hero-content">
                             <h2 class="hero-title">{{ movie.title }}</h2>
-                            <p class="hero-overview">{{ movie.overview[:200] }}{% if movie.overview|length > 200 %}...{% endif %}</p>
                             <div class="hero-actions">
                                 <button class="btn comic-btn-primary" onclick="showMovieDetails({{ movie.id }})">
                                     <i class="fas fa-play me-2"></i>Details

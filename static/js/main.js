@@ -202,11 +202,35 @@ async function likeMovie(movieId) {
 }
 
 async function toggleLike(movieId) {
-    if (currentMovieData && currentMovieData.is_liked) {
-        // If already liked, we could implement unlike functionality here
-        showToast('Movie is already in your liked list!', 'info');
-    } else {
-        await likeMovie(movieId);
+    try {
+        const response = await fetch('/api/like_movie', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ movie_id: movieId })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            if (data.action === 'liked') {
+                showToast('Movie liked!', 'success');
+            } else {
+                showToast('Movie unliked!', 'info');
+            }
+            
+            // Update UI if we're showing this movie's details
+            if (currentMovieData && currentMovieData.id === movieId) {
+                currentMovieData.is_liked = data.action === 'liked';
+                updateMovieButtons();
+            }
+        } else {
+            showToast(data.error || 'Failed to update like status', 'error');
+        }
+    } catch (error) {
+        console.error('Error toggling like:', error);
+        showToast('Network error. Please try again.', 'error');
     }
 }
 
