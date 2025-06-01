@@ -126,62 +126,76 @@ def signup():
     
     return render_template('signup.html')
 
-# SMS OTP Authentication Routes
-@app.route('/auth/send-otp', methods=['POST'])
-def send_otp():
-    """Send OTP for phone verification"""
+# WhatsApp OTP Authentication Routes
+@app.route('/verify-phone/<int:user_id>')
+def verify_phone(user_id):
+    """Phone verification page"""
+    user = User.query.get_or_404(user_id)
+    return render_template('verify_phone.html', user=user)
+
+@app.route('/auth/send-whatsapp-otp', methods=['POST'])
+def send_whatsapp_otp():
+    """Send OTP via WhatsApp for phone verification"""
     data = request.get_json()
-    phone_number = data.get('phone_number')
-    postal_code = data.get('postal_code')
+    user_id = data.get('user_id')
     
-    if not phone_number or not postal_code:
-        return jsonify({'success': False, 'message': 'Phone number and postal code required'})
+    if not user_id:
+        return jsonify({'success': False, 'message': 'User ID required'})
+    
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'success': False, 'message': 'User not found'})
+    
+    # Check OTP attempt limits (max 3 attempts)
+    if user.otp_attempts >= 3:
+        return jsonify({'success': False, 'message': 'Maximum OTP attempts exceeded. Please try again later.'})
     
     # Generate OTP
-    otp_code = sms_service.generate_otp()
+    otp_code = whatsapp_service.generate_otp()
     
-    # Store OTP temporarily in session (in production, use database)
-    session['pending_otp'] = {
-        'phone_number': phone_number,
-        'postal_code': postal_code,
-        'otp_code': otp_code,
-        'expires_at': sms_service.get_otp_expiry_time().isoformat()
-    }
+    # Store OTP in database
+    user.otp_code = otp_code
+    user.otp_expires_at = whatsapp_service.get_otp_expiry_time()
+    user.otp_attempts += 1
+    db.session.commit()
     
-    # Send OTP via SMS
-    if sms_service.send_otp(phone_number, otp_code):
-        return jsonify({'success': True, 'message': 'OTP sent successfully'})
+    # Send OTP via WhatsApp
+    if whatsapp_service.send_otp(user.phone_number, otp_code):
+        return jsonify({'success': True, 'message': 'OTP sent to your WhatsApp successfully'})
     else:
-        return jsonify({'success': False, 'message': 'Failed to send OTP'})
+        return jsonify({'success': False, 'message': 'Failed to send OTP via WhatsApp. Please check your phone number.'})
 
-@app.route('/auth/verify-otp', methods=['POST'])
-def verify_otp():
-    """Verify OTP for phone verification"""
+@app.route('/auth/verify-whatsapp-otp', methods=['POST'])
+def verify_whatsapp_otp():
+    """Verify WhatsApp OTP for phone verification"""
     data = request.get_json()
-    phone_number = data.get('phone_number')
+    user_id = data.get('user_id')
     otp_code = data.get('otp_code')
     
-    if not phone_number or not otp_code:
-        return jsonify({'success': False, 'message': 'Phone number and OTP required'})
+    if not user_id or not otp_code:
+        return jsonify({'success': False, 'message': 'User ID and OTP required'})
     
-    # Check stored OTP
-    pending_otp = session.get('pending_otp')
-    if not pending_otp:
-        return jsonify({'success': False, 'message': 'No OTP session found'})
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'success': False, 'message': 'User not found'})
     
-    if (pending_otp['phone_number'] != phone_number or 
-        pending_otp['otp_code'] != otp_code):
+    if not user.otp_code or user.otp_code != otp_code:
         return jsonify({'success': False, 'message': 'Invalid OTP'})
     
     # Check if OTP expired
-    from datetime import datetime
-    expires_at = datetime.fromisoformat(pending_otp['expires_at'])
-    if not sms_service.is_otp_valid(expires_at):
+    if not whatsapp_service.is_otp_valid(user.otp_expires_at):
         return jsonify({'success': False, 'message': 'OTP expired'})
     
-    # Mark as verified
-    session['phone_verified'] = True
-    return jsonify({'success': True, 'message': 'Phone verified successfully'})
+    # Mark user as verified and clear OTP data
+    user.is_phone_verified = True
+    user.otp_code = None
+    user.otp_expires_at = None
+    user.otp_attempts = 0
+    db.session.commit()
+    
+    # Log the user in
+    login_user(user)
+    return jsonify({'success': True, 'message': 'Phone verified successfully', 'redirect': url_for('home')})
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
