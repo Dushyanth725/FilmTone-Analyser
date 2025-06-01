@@ -331,12 +331,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const themeToggle = document.getElementById('themeToggle');
     const root = document.documentElement;
     
-    if (savedTheme === 'light') {
-        themeToggle.checked = true;
-        root.setAttribute('data-theme', 'light');
+    // Only set theme if toggle exists
+    if (themeToggle) {
+        if (savedTheme === 'light') {
+            themeToggle.checked = true;
+            root.setAttribute('data-theme', 'light');
+        } else {
+            themeToggle.checked = false;
+            root.setAttribute('data-theme', 'dark');
+        }
     } else {
-        themeToggle.checked = false;
-        root.setAttribute('data-theme', 'dark');
+        // Set theme directly if no toggle found
+        root.setAttribute('data-theme', savedTheme);
     }
     
     // Reset upload button if page reloads due to error
