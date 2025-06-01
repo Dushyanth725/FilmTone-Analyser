@@ -132,9 +132,9 @@
                 <i class="fas fa-home"></i>
                 <span>Home</span>
             </a>
-            <a href="{{ url_for('search') }}" class="nav-item {% if request.endpoint == 'search' %}active{% endif %}">
-                <i class="fas fa-search"></i>
-                <span>Search</span>
+            <a href="{{ url_for('newly_released') }}" class="nav-item {% if request.endpoint == 'newly_released' %}active{% endif %}">
+                <i class="fas fa-film"></i>
+                <span>Newly Released</span>
             </a>
             <a href="{{ url_for('recommend') }}" class="nav-item {% if request.endpoint == 'recommend' %}active{% endif %}">
                 <i class="fas fa-magic"></i>

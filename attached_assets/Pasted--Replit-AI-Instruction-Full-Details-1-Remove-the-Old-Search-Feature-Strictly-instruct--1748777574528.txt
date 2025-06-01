@@ -1,0 +1,90 @@
+🔥 Replit AI Instruction – Full Details 🔥
+1️⃣ Remove the Old Search Feature
+Strictly instruct:
+
+🔹 Remove the search bar completely from the app layout (both homepage and nav menu, if present).
+🔹 Also delete any related search logic in the backend and frontend (handleSearch, searchResults, etc).
+🔹 Make sure there is no empty space or leftover padding where the search bar used to be.
+
+2️⃣ Add a New Navigation Tab Named: “Newly Released”
+Strictly tell Replit AI to:
+
+🔹 Add a new bottom nav tab or menu item titled:
+📽️ Newly Released
+🔹 When the user clicks on it, navigate to the NewlyReleasedPage.
+
+3️⃣ Newly Released Page — Functional Behavior
+Inside NewlyReleasedPage.jsx or similar:
+
+Functional Plan:
+
+🔹 First, ask the user to choose a region/industry.
+Use a dropdown like:
+
+less
+Copy
+Edit
+🌍 Select Film Industry:
+[Hollywood] [Kollywood] [Tollywood] [Bollywood] [Mollywood]
+🔹 Based on selection, fetch new releases from that region using TMDB API.
+🔹 Show 10-20 movies, scrollable, with poster, title, release date, genre, and a "New!" badge.
+
+4️⃣ TMDB API Call Logic
+Use with_genres and region or keyword-based queries.
+
+python
+Copy
+Edit
+def fetch_newly_released_movies(region_tag):
+    industry_keywords = {
+        "Hollywood": "US",
+        "Kollywood": "IN",  # Use keyword 'Tamil'
+        "Tollywood": "IN",  # Use keyword 'Telugu'
+        "Bollywood": "IN",  # Use keyword 'Hindi'
+        "Mollywood": "IN",  # Use keyword 'Malayalam'
+    }
+
+    selected_region = industry_keywords.get(region_tag, "US")
+
+    response = tmdb.discover_movies({
+        "region": selected_region,
+        "sort_by": "release_date.desc",
+        "release_date.lte": today,
+        "with_original_language": language_code_for_region(region_tag),
+        "vote_count.gte": 10
+    })
+    return response["results"]
+You can also search TMDB using keywords like Tamil cinema, Bollywood, etc.
+
+5️⃣ Frontend UI Code (React + Tailwind style)
+jsx
+Copy
+Edit
+<div className="p-4">
+  <h2 className="text-xl font-bold text-yellow-400">🎬 Newly Released</h2>
+  <select onChange={handleRegionChange} className="bg-black text-white border p-2 rounded mt-4">
+    <option value="Hollywood">Hollywood</option>
+    <option value="Kollywood">Kollywood (Tamil)</option>
+    <option value="Tollywood">Tollywood (Telugu)</option>
+    <option value="Bollywood">Bollywood (Hindi)</option>
+    <option value="Mollywood">Mollywood (Malayalam)</option>
+  </select>
+
+  <div className="mt-4 grid grid-cols-2 gap-4">
+    {movies.map((movie) => (
+      <div key={movie.id} className="bg-[#111] rounded p-2 shadow">
+        <img src={`https://image.tmdb.org/t/p/w500/${movie.poster_path}`} className="rounded" />
+        <h3 className="text-white text-sm mt-2">{movie.title}</h3>
+        <p className="text-gray-400 text-xs">{movie.release_date}</p>
+      </div>
+    ))}
+  </div>
+</div>
+6️⃣ Final Words to Tell Replit AI (Paste This):
+🔧 REMOVE the entire search feature from the app, UI, and backend.
+🔧 Add a new nav option called “📽️ Newly Released”.
+🔧 When the user opens it, show a dropdown to select film region (Hollywood, Kollywood, etc).
+🔧 Fetch movies using the TMDB API, sorted by release_date.desc, and filter them based on language/region using region, with_original_language, or keyword filters.
+🔧 Display 10-20 movie cards with poster, title, and release date in a scrollable layout.
+🔧 Match the app style — clean, black background, yellow highlights, bold text.
+

@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Newly Released - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="newly-released-container">
+    <!-- Header -->
+    <header class="newly-released-header">
+        <div class="container-fluid">
+            <h1 class="comic-title">
+                <i class="fas fa-film me-2" style="color: #ffd700;"></i>
+                📽️ Newly Released
+            </h1>
+            <p class="subtitle">Fresh movies from different film industries</p>
+        </div>
+    </header>
+
+    <!-- Industry Selection -->
+    <div class="industry-selection">
+        <div class="container-fluid">
+            <h3 class="selection-title">🌍 Select Film Industry:</h3>
+            <div class="industry-buttons">
+                {% for industry in industries %}
+                <a href="{{ url_for('newly_released', region=industry) }}" 
+                   class="industry-btn {% if selected_region == industry %}active{% endif %}">
+                    {{ industry }}
+                    {% if industry == 'Kollywood' %}(Tamil){% endif %}
+                    {% if industry == 'Tollywood' %}(Telugu){% endif %}
+                    {% if industry == 'Bollywood' %}(Hindi){% endif %}
+                    {% if industry == 'Mollywood' %}(Malayalam){% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Movies Grid -->
+    <div class="movies-section">
+        <div class="container-fluid">
+            {% if movies %}
+            <h4 class="section-heading">Latest {{ selected_region }} Releases</h4>
+            <div class="movies-grid">
+                {% for movie in movies %}
+                <div class="movie-card" onclick="showMovieDetails({{ movie.id }})">
+                    <div class="movie-poster-container">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy" class="movie-poster-img">
+                        
+                        <!-- New Release Badge -->
+                        <div class="new-badge">NEW!</div>
+                        
+                        <!-- Overlay with actions -->
+                        <div class="movie-overlay">
+                            <div class="movie-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="movie-info">
+                        <h5 class="movie-title">{{ movie.title }}</h5>
+                        <p class="movie-release-date">
+                            <i class="fas fa-calendar me-1"></i>
+                            {{ movie.release_date if movie.release_date else 'Release date unknown' }}
+                        </p>
+                        {% if movie.vote_average %}
+                        <div class="movie-rating">
+                            <i class="fas fa-star"></i>
+                            {{ movie.vote_average|round(1) }}/10
+                        </div>
+                        {% endif %}
+                        {% if movie.genre_ids %}
+                        <div class="movie-genres">
+                            <small class="text-muted">
+                                {% for genre_id in movie.genre_ids[:2] %}
+                                    {% if genre_id == 28 %}Action{% endif %}
+                                    {% if genre_id == 35 %}Comedy{% endif %}
+                                    {% if genre_id == 18 %}Drama{% endif %}
+                                    {% if genre_id == 27 %}Horror{% endif %}
+                                    {% if genre_id == 10749 %}Romance{% endif %}
+                                    {% if genre_id == 878 %}Sci-Fi{% endif %}
+                                    {% if genre_id == 53 %}Thriller{% endif %}
+                                    {% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="no-movies">
+                <div class="no-movies-content">
+                    <i class="fas fa-film fa-3x mb-3"></i>
+                    <h4>No newly released movies found</h4>
+                    <p>Try selecting a different film industry or check back later for fresh releases.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+    <a href="{{ url_for('home') }}" class="nav-item">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="{{ url_for('newly_released') }}" class="nav-item active">
+        <i class="fas fa-film"></i>
+        <span>Newly Released</span>
+    </a>
+    <a href="{{ url_for('recommend') }}" class="nav-item">
+        <i class="fas fa-magic"></i>
+        <span>Recommend</span>
+    </a>
+    <a href="{{ url_for('watchlist') }}" class="nav-item">
+        <i class="fas fa-bookmark"></i>
+        <span>Watchlist</span>
+    </a>
+    <a href="{{ url_for('profile') }}" class="nav-item">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </a>
+</nav>
+{% endblock %}
+
+<style>
+.newly-released-container {
+    min-height: 100vh;
+    background-color: var(--bg-primary);
+    padding-bottom: 100px;
+}
+
+.newly-released-header {
+    background-color: var(--bg-secondary);
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    margin-top: 0.5rem;
+    font-style: italic;
+}
+
+.industry-selection {
+    padding: 1rem 0;
+    margin-bottom: 2rem;
+}
+
+.selection-title {
+    color: var(--accent-yellow);
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+}
+
+.industry-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.industry-btn {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    padding: 0.75rem 1.5rem;
+    border-radius: 25px;
+    text-decoration: none;
+    border: 2px solid var(--border-color);
+    transition: all 0.3s ease;
+    font-weight: 600;
+}
+
+.industry-btn:hover {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    transform: translateY(-2px);
+}
+
+.industry-btn.active {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    border-color: var(--accent-yellow);
+}
+
+.section-heading {
+    color: var(--accent-yellow);
+    margin-bottom: 2rem;
+    font-size: 1.4rem;
+}
+
+.movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.movie-card {
+    background-color: var(--bg-secondary);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid var(--border-color);
+}
+
+.movie-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent-yellow);
+    box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+}
+
+.movie-poster-container {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    overflow: hidden;
+}
+
+.movie-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.new-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    z-index: 2;
+}
+
+.movie-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.movie-card:hover .movie-overlay {
+    opacity: 1;
+}
+
+.movie-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.action-btn {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    border: none;
+    padding: 0.5rem;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.action-btn:hover {
+    background-color: var(--accent-orange);
+    transform: scale(1.1);
+}
+
+.movie-info {
+    padding: 1rem;
+}
+
+.movie-title {
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.movie-release-date {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.movie-rating {
+    color: var(--accent-yellow);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.movie-genres {
+    margin-top: 0.5rem;
+}
+
+.no-movies {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.no-movies-content {
+    color: var(--text-secondary);
+}
+
+.no-movies-content i {
+    color: var(--accent-yellow);
+}
+</style>

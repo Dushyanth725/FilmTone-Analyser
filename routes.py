@@ -211,56 +211,33 @@ def home():
                              liked_movies=[],
                              watchlist=[])
 
-@app.route('/search')
+@app.route('/newly-released')
 @login_required
-def search():
-    query = request.args.get('q', '')
-    filter_type = request.args.get('filter', 'movie')
-    results = []
-    director_results = None
-    
-    if query:
-        try:
-            # Use Gemini to enhance search query
-            enhanced_search = gemini_service.enhance_search_query(query, filter_type)
-            enhanced_query = enhanced_search.get('corrected_name') or enhanced_search.get('corrected_title') or query
-            
-            if filter_type == 'director':
-                # For director search, get movies separated by role
-                director_results = tmdb_service.search_by_director(enhanced_query)
-                # If no results with enhanced query, try original
-                if not any(director_results.values()):
-                    director_results = tmdb_service.search_by_director(query)
-            elif filter_type == 'actor':
-                results = tmdb_service.search_by_person(enhanced_query)
-                # If no results with enhanced query, try original
-                if not results:
-                    results = tmdb_service.search_by_person(query)
-            elif filter_type == 'genre':
-                # For genre search, we'll need to implement genre-based search
-                genre_list = tmdb_service.get_genre_list()
-                matching_genres = []
-                for genre_id, genre_name in genre_list.items():
-                    if enhanced_query.lower() in genre_name.lower() or query.lower() in genre_name.lower():
-                        matching_genres.append(int(genre_id))
-                
-                if matching_genres:
-                    results = tmdb_service.get_movies_by_genre(matching_genres[:3])
-            else:
-                # Default movie title search
-                results = tmdb_service.search_movies(enhanced_query)
-                # If no results with enhanced query, try original
-                if not results:
-                    results = tmdb_service.search_movies(query)
-        except Exception as e:
-            logging.error(f"Search error: {e}")
-            flash('An error occurred during search. Please try again.', 'error')
-    
-    return render_template('search.html', 
-                         query=query, 
-                         results=results, 
-                         director_results=director_results,
-                         filter_type=filter_type)
+def newly_released():
+    region = request.args.get('region', 'Hollywood')
+    try:
+        movies = tmdb_service.get_newly_released_movies(region)
+        
+        # Available film industries
+        industries = [
+            'Hollywood',
+            'Bollywood', 
+            'Kollywood',
+            'Tollywood',
+            'Mollywood'
+        ]
+        
+        return render_template('newly_released.html', 
+                             movies=movies,
+                             selected_region=region,
+                             industries=industries)
+    except Exception as e:
+        logging.error(f"Newly released page error: {e}")
+        flash('An error occurred while loading newly released movies.', 'error')
+        return render_template('newly_released.html', 
+                             movies=[],
+                             selected_region=region,
+                             industries=['Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood'])
 
 @app.route('/recommend')
 @login_required
