@@ -5,18 +5,23 @@ from typing import List, Dict, Optional
 
 class TMDBService:
     def __init__(self):
-        self.api_key = os.getenv('TMDB_API_KEY', 'f67d0a6797c96e2cb8c37f1e261fa84c')
+        # Use the API key you provided
+        self.api_key = "f67d0a6797c96e2cb8c37f1e261fa84c"
         self.base_url = 'https://api.themoviedb.org/3'
         self.image_base_url = 'https://image.tmdb.org/t/p/w500'
+        logging.info(f"TMDB Service initialized with API key: {self.api_key[:8]}...")
     
-    def _make_request(self, endpoint: str, params: dict = None) -> Optional[dict]:
+    def _make_request(self, endpoint: str, params: Dict = None) -> Optional[Dict]:
         """Make a request to TMDB API"""
         try:
             if params is None:
                 params = {}
             params['api_key'] = self.api_key
             
-            response = requests.get(f"{self.base_url}/{endpoint}", params=params)
+            url = f"{self.base_url}/{endpoint}"
+            logging.debug(f"Making TMDB request to: {url}")
+            
+            response = requests.get(url, params=params)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:
@@ -25,219 +30,105 @@ class TMDBService:
     
     def get_trending_movies(self, time_window: str = 'day') -> List[Dict]:
         """Get trending movies"""
-        data = self._make_request(f'trending/movie/{time_window}')
-        if data and 'results' in data:
-            movies = data['results'][:20]  # Limit to 20 movies
-            for movie in movies:
-                if movie.get('poster_path'):
-                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-            return movies
-        return []
+        try:
+            data = self._make_request(f'trending/movie/{time_window}')
+            if data and 'results' in data:
+                movies = data['results'][:20]
+                for movie in movies:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                logging.info(f"Retrieved {len(movies)} trending movies")
+                return movies
+            return []
+        except Exception as e:
+            logging.error(f"Error getting trending movies: {e}")
+            return []
     
     def search_movies(self, query: str) -> List[Dict]:
         """Search for movies by title"""
         if not query:
             return []
         
-        params = {'query': query, 'page': 1}
-        data = self._make_request('search/movie', params)
-        
-        if data and 'results' in data:
-            movies = data['results'][:20]  # Limit to 20 results
-            for movie in movies:
-                if movie.get('poster_path'):
-                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-            return movies
-        return []
-    
-    def search_by_person(self, person_name: str) -> List[Dict]:
-        """Search for movies by actor or director name"""
-        if not person_name:
-            return []
-        
-        # First, search for the person
-        person_data = self._make_request('search/person', {'query': person_name})
-        if not person_data or not person_data.get('results'):
-            return []
-        
-        person_id = person_data['results'][0]['id']
-        
-        # Get movies for this person
-        credits_data = self._make_request(f'person/{person_id}/movie_credits')
-        if not credits_data:
-            return []
-        
-        # Combine cast and crew movies
-        movies = credits_data.get('cast', []) + credits_data.get('crew', [])
-        
-        # Remove duplicates and limit results
-        unique_movies = {}
-        for movie in movies:
-            if movie.get('id') and movie.get('title'):
-                unique_movies[movie['id']] = movie
-        
-        result_movies = list(unique_movies.values())[:20]
-        for movie in result_movies:
-            if movie.get('poster_path'):
-                movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-        
-        return result_movies
-    
-    def search_by_director(self, director_name: str) -> Dict[str, List[Dict]]:
-        """Search for movies by director name, separated by role"""
-        if not director_name:
-            return {"directed": [], "produced": [], "acted": []}
-        
-        # First, search for the person
-        person_data = self._make_request('search/person', {'query': director_name})
-        if not person_data or not person_data.get('results'):
-            return {"directed": [], "produced": [], "acted": []}
-        
-        person_id = person_data['results'][0]['id']
-        
-        # Get movies for this person
-        credits_data = self._make_request(f'person/{person_id}/movie_credits')
-        if not credits_data:
-            return {"directed": [], "produced": [], "acted": []}
-        
-        # Separate movies by role
-        directed_movies = []
-        produced_movies = []
-        acted_movies = credits_data.get('cast', [])
-        
-        # Process crew roles
-        crew_movies = credits_data.get('crew', [])
-        for movie in crew_movies:
-            job = movie.get('job', '').lower()
-            if 'director' in job:
-                directed_movies.append(movie)
-            elif 'producer' in job:
-                produced_movies.append(movie)
-        
-        # Remove duplicates and limit results for each category
-        def process_movies(movies_list):
-            unique_movies = {}
-            for movie in movies_list:
-                if movie.get('id') and movie.get('title'):
+        try:
+            params = {'query': query, 'page': 1}
+            data = self._make_request('search/movie', params)
+            
+            if data and 'results' in data:
+                movies = data['results'][:20]
+                for movie in movies:
                     if movie.get('poster_path'):
                         movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-                    unique_movies[movie['id']] = movie
-            return list(unique_movies.values())[:15]
-        
-        return {
-            "directed": process_movies(directed_movies),
-            "produced": process_movies(produced_movies),
-            "acted": process_movies(acted_movies)
-        }
+                logging.info(f"Found {len(movies)} movies for query: {query}")
+                return movies
+            return []
+        except Exception as e:
+            logging.error(f"Error searching movies: {e}")
+            return []
     
     def get_movie_details(self, movie_id: int) -> Optional[Dict]:
         """Get detailed information about a specific movie"""
-        movie_data = self._make_request(f'movie/{movie_id}')
-        if not movie_data:
+        try:
+            movie_data = self._make_request(f'movie/{movie_id}')
+            if not movie_data:
+                return None
+            
+            # Get credits
+            credits_data = self._make_request(f'movie/{movie_id}/credits')
+            
+            # Enhance movie data
+            if movie_data.get('poster_path'):
+                movie_data['poster_url'] = f"{self.image_base_url}{movie_data['poster_path']}"
+            
+            if movie_data.get('backdrop_path'):
+                movie_data['backdrop_url'] = f"https://image.tmdb.org/t/p/w1280{movie_data['backdrop_path']}"
+            
+            # Add cast and crew info
+            if credits_data:
+                movie_data['cast'] = credits_data.get('cast', [])[:10]
+                crew = credits_data.get('crew', [])
+                movie_data['director'] = next((person['name'] for person in crew if person['job'] == 'Director'), 'Unknown')
+                movie_data['crew'] = crew
+            
+            return movie_data
+        except Exception as e:
+            logging.error(f"Error getting movie details: {e}")
             return None
-        
-        # Get credits (cast and crew)
-        credits_data = self._make_request(f'movie/{movie_id}/credits')
-        
-        # Get keywords
-        keywords_data = self._make_request(f'movie/{movie_id}/keywords')
-        
-        # Enhance movie data
-        if movie_data.get('poster_path'):
-            movie_data['poster_url'] = f"{self.image_base_url}{movie_data['poster_path']}"
-        
-        if movie_data.get('backdrop_path'):
-            movie_data['backdrop_url'] = f"https://image.tmdb.org/t/p/w1280{movie_data['backdrop_path']}"
-        
-        # Add cast and crew info
-        if credits_data:
-            movie_data['cast'] = credits_data.get('cast', [])[:10]  # Top 10 cast members
-            crew = credits_data.get('crew', [])
-            movie_data['director'] = next((person['name'] for person in crew if person['job'] == 'Director'), 'Unknown')
-            movie_data['crew'] = crew
-        
-        # Add keywords
-        if keywords_data and 'keywords' in keywords_data:
-            movie_data['keywords'] = [kw['name'] for kw in keywords_data['keywords']]
-        else:
-            movie_data['keywords'] = []
-        
-        return movie_data
     
     def get_similar_movies(self, movie_id: int) -> List[Dict]:
         """Get movies similar to a given movie"""
-        data = self._make_request(f'movie/{movie_id}/similar')
-        if data and 'results' in data:
-            movies = data['results'][:10]  # Limit to 10 similar movies
-            for movie in movies:
-                if movie.get('poster_path'):
-                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-            return movies
-        return []
+        try:
+            data = self._make_request(f'movie/{movie_id}/similar')
+            if data and 'results' in data:
+                movies = data['results'][:10]
+                for movie in movies:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                return movies
+            return []
+        except Exception as e:
+            logging.error(f"Error getting similar movies: {e}")
+            return []
     
     def get_movies_by_genre(self, genre_ids: List[int], page: int = 1) -> List[Dict]:
         """Get movies by genre IDs"""
         if not genre_ids:
             return []
         
-        params = {
-            'with_genres': ','.join(map(str, genre_ids)),
-            'page': page,
-            'sort_by': 'popularity.desc'
-        }
-        
-        data = self._make_request('discover/movie', params)
-        if data and 'results' in data:
-            movies = data['results']
-            for movie in movies:
-                if movie.get('poster_path'):
-                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-            return movies
-        return []
-    
-    def get_mood_based_recommendations(self, mood_analysis: Dict, target_movie: Dict) -> List[Dict]:
-        """Get recommendations based on mood analysis"""
-        recommendations = []
-        
         try:
-            # Get similar movies first
-            similar_movies = self.get_similar_movies(target_movie['id'])
-            recommendations.extend(similar_movies)
+            params = {
+                'with_genres': ','.join(map(str, genre_ids)),
+                'page': page,
+                'sort_by': 'popularity.desc'
+            }
             
-            # Get movies by genre if we have genre info
-            genre_ids = target_movie.get('genre_ids', [])
-            if not genre_ids and 'genres' in target_movie:
-                # Extract genre IDs from genres array
-                genre_ids = [genre['id'] for genre in target_movie['genres']]
-            
-            if genre_ids:
-                genre_movies = self.get_movies_by_genre(genre_ids)
-                recommendations.extend(genre_movies[:8])
-            
-            # Get trending movies as backup
-            trending_movies = self.get_trending_movies()
-            recommendations.extend(trending_movies[:5])
-            
-            # Filter out the target movie and remove duplicates
-            seen_ids = {target_movie['id']}
-            unique_recommendations = []
-            
-            for movie in recommendations:
-                if movie.get('id') and movie['id'] not in seen_ids:
-                    seen_ids.add(movie['id'])
-                    unique_recommendations.append(movie)
-                    if len(unique_recommendations) >= 15:
-                        break
-            
-            return unique_recommendations
-            
-        except Exception as e:
-            logging.error(f"Error getting mood-based recommendations: {e}")
+            data = self._make_request('discover/movie', params)
+            if data and 'results' in data:
+                movies = data['results']
+                for movie in movies:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                return movies
             return []
-    
-    def get_genre_list(self) -> Dict:
-        """Get the list of movie genres"""
-        data = self._make_request('genre/movie/list')
-        if data and 'genres' in data:
-            return {genre['id']: genre['name'] for genre in data['genres']}
-        return {}
+        except Exception as e:
+            logging.error(f"Error getting movies by genre: {e}")
+            return []
