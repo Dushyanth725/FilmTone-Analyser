@@ -9,7 +9,7 @@ from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
-from services.sms_service import SMSService
+from services.whatsapp_service import WhatsAppService
 
 # Initialize Flask-Login
 login_manager = LoginManager()
@@ -59,8 +59,8 @@ def login():
     
     return render_template('login.html')
 
-# Initialize SMS service
-sms_service = SMSService()
+# Initialize WhatsApp service
+whatsapp_service = WhatsAppService()
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -68,11 +68,15 @@ def signup():
         return redirect(url_for('home'))
     
     if request.method == 'POST':
+        full_name = request.form.get('full_name')
         email = request.form.get('email')
+        phone_number = request.form.get('phone_number')
+        postal_code = request.form.get('postal_code')
+        username = request.form.get('username')
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
         
-        if not email or not password or not confirm_password:
+        if not all([full_name, email, phone_number, postal_code, username, password, confirm_password]):
             flash('Please fill in all fields.', 'error')
             return render_template('signup.html')
         
@@ -84,20 +88,37 @@ def signup():
             flash('Password must be at least 6 characters long.', 'error')
             return render_template('signup.html')
         
-        existing_user = User.query.filter_by(email=email).first()
-        if existing_user:
+        # Check for existing users
+        existing_email = User.query.filter_by(email=email).first()
+        existing_phone = User.query.filter_by(phone_number=phone_number).first()
+        existing_username = User.query.filter_by(username=username).first()
+        
+        if existing_email:
             flash('Email already registered. Please use a different email.', 'error')
             return render_template('signup.html')
         
+        if existing_phone:
+            flash('Phone number already registered. Please use a different phone number.', 'error')
+            return render_template('signup.html')
+            
+        if existing_username:
+            flash('Username already taken. Please choose a different username.', 'error')
+            return render_template('signup.html')
+        
         try:
-            new_user = User(email=email)
+            new_user = User(
+                full_name=full_name,
+                email=email,
+                phone_number=phone_number,
+                postal_code=postal_code,
+                username=username
+            )
             new_user.set_password(password)
             db.session.add(new_user)
             db.session.commit()
             
-            login_user(new_user)
-            flash('Account created successfully!', 'success')
-            return redirect(url_for('home'))
+            flash('Account created successfully! Please verify your phone number to complete registration.', 'success')
+            return redirect(url_for('verify_phone', user_id=new_user.id))
         except Exception as e:
             db.session.rollback()
             logging.error(f"Signup error: {e}")
