@@ -12,13 +12,6 @@ class TMDBService:
     def _make_request(self, endpoint: str, params: dict = None) -> Optional[dict]:
         """Make a request to TMDB API"""
         try:
-            if not self.api_key:
-                # Refresh API key from environment
-                self.api_key = os.getenv('TMDB_API_KEY')
-                if not self.api_key:
-                    logging.error("TMDB_API_KEY not available")
-                    return None
-            
             if params is None:
                 params = {}
             params['api_key'] = self.api_key
