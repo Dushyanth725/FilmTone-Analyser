@@ -210,6 +210,56 @@ body {
     border-bottom: 2px solid var(--border-color);
 }
 
+/* Profile Dropdown Styling */
+.profile-dropdown-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.profile-dropdown-btn:hover, .profile-dropdown-btn:focus {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: 0 0 0 0.2rem rgba(255, 215, 0, 0.3) !important;
+}
+
+.profile-circle-img {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--accent-yellow);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.profile-circle-img:hover {
+    transform: scale(1.05);
+    border-color: var(--accent-orange);
+}
+
+.profile-circle-placeholder {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    border: 3px solid var(--accent-yellow);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.profile-circle-placeholder:hover {
+    transform: scale(1.05);
+    background: var(--accent-orange);
+    border-color: var(--accent-orange);
+}
+
 .comic-dropdown {
     background-color: var(--bg-tertiary) !important;
     border: 2px solid var(--border-color) !important;

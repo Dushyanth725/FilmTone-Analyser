@@ -157,8 +157,49 @@ function displayMovieDetails(movie) {
                     </div>
                 </div>
             </div>
+            
+            <!-- Reviews Section -->
+            <div class="reviews-section mt-4">
+                <hr class="my-4">
+                <h5><i class="fas fa-star text-warning me-2"></i>User Reviews</h5>
+                
+                <!-- Add Review Form -->
+                <div class="add-review-form mb-4 p-3 bg-dark rounded">
+                    <h6>Write a Review</h6>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <textarea class="form-control mb-2" id="reviewText-${movie.id}" placeholder="Share your thoughts about this movie..." rows="3" style="background-color: #222; border: 1px solid #555; color: white;"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="star-rating mb-3">
+                                <label class="text-light mb-2">Your Rating:</label>
+                                <div class="stars" id="starRating-${movie.id}" data-rating="0">
+                                    ${generateStarRating(0, true)}
+                                </div>
+                            </div>
+                            <button class="btn btn-warning" onclick="submitReview(${movie.id})">
+                                <i class="fas fa-paper-plane me-1"></i>Submit Review
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Reviews List -->
+                <div class="reviews-list" id="reviewsList-${movie.id}">
+                    <div class="text-center">
+                        <div class="spinner-border text-warning" role="status"></div>
+                        <p class="mt-2">Loading reviews...</p>
+                    </div>
+                </div>
+            </div>
         </div>
     `;
+    
+    // Load reviews after displaying movie details
+    loadMovieReviews(movie.id);
+    
+    // Initialize star rating functionality
+    initializeStarRating(movie.id);
 }
 
 function showMovieError(message) {
@@ -393,6 +434,169 @@ function formatReleaseDate(dateString) {
     });
 }
 
+// Review System Functions
+function generateStarRating(rating, interactive = false) {
+    let stars = '';
+    for (let i = 1; i <= 5; i++) {
+        const filled = i <= rating;
+        const starClass = filled ? 'fas fa-star' : 'far fa-star';
+        const clickHandler = interactive ? `onclick="setRating(${i}, event)"` : '';
+        stars += `<i class="${starClass} star" data-rating="${i}" ${clickHandler}></i>`;
+    }
+    return stars;
+}
+
+function initializeStarRating(movieId) {
+    const starsContainer = document.getElementById(`starRating-${movieId}`);
+    if (!starsContainer) return;
+    
+    const stars = starsContainer.querySelectorAll('.star');
+    
+    stars.forEach((star, index) => {
+        star.addEventListener('mouseover', () => {
+            highlightStars(starsContainer, index + 1);
+        });
+        
+        star.addEventListener('click', () => {
+            setMovieRating(starsContainer, index + 1);
+        });
+    });
+    
+    starsContainer.addEventListener('mouseleave', () => {
+        const currentRating = parseInt(starsContainer.dataset.rating) || 0;
+        highlightStars(starsContainer, currentRating);
+    });
+}
+
+function highlightStars(container, rating) {
+    const stars = container.querySelectorAll('.star');
+    stars.forEach((star, index) => {
+        if (index < rating) {
+            star.className = 'fas fa-star star text-warning';
+        } else {
+            star.className = 'far fa-star star text-secondary';
+        }
+    });
+}
+
+function setMovieRating(container, rating) {
+    container.dataset.rating = rating;
+    highlightStars(container, rating);
+}
+
+async function loadMovieReviews(movieId) {
+    try {
+        const response = await fetch(`/api/movies/${movieId}/reviews`);
+        const reviews = await response.json();
+        
+        const reviewsList = document.getElementById(`reviewsList-${movieId}`);
+        if (!reviewsList) return;
+        
+        if (reviews.length === 0) {
+            reviewsList.innerHTML = `
+                <div class="text-center text-secondary py-4">
+                    <i class="fas fa-comment-slash fa-2x mb-2"></i>
+                    <p>No reviews yet. Be the first to review this movie!</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const reviewsHtml = reviews.map(review => `
+            <div class="review-item mb-3 p-3 border rounded" style="background-color: #1a1a1a; border-color: #444;">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="review-user-avatar me-2">
+                        ${review.user_profile_picture ? 
+                            `<img src="/static/${review.user_profile_picture}" alt="${review.username}" class="rounded-circle" style="width: 35px; height: 35px; object-fit: cover;">` :
+                            `<div class="rounded-circle bg-warning d-flex align-items-center justify-content-center" style="width: 35px; height: 35px; color: black;"><i class="fas fa-user"></i></div>`
+                        }
+                    </div>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-0 text-warning">${review.username}</h6>
+                        <div class="review-rating">
+                            ${generateStarRating(review.rating)}
+                            <span class="text-secondary ms-2">${new Date(review.timestamp).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-info" onclick="connectWithUser('${review.username}')">
+                        <i class="fas fa-user-plus"></i> Connect
+                    </button>
+                </div>
+                <p class="review-text text-light mb-0">${review.review_text || 'No review text provided.'}</p>
+            </div>
+        `).join('');
+        
+        reviewsList.innerHTML = reviewsHtml;
+        
+    } catch (error) {
+        console.error('Error loading reviews:', error);
+        const reviewsList = document.getElementById(`reviewsList-${movieId}`);
+        if (reviewsList) {
+            reviewsList.innerHTML = `
+                <div class="text-center text-danger py-4">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <p>Failed to load reviews. Please try again.</p>
+                </div>
+            `;
+        }
+    }
+}
+
+async function submitReview(movieId) {
+    const reviewText = document.getElementById(`reviewText-${movieId}`);
+    const starsContainer = document.getElementById(`starRating-${movieId}`);
+    
+    if (!reviewText || !starsContainer) return;
+    
+    const rating = parseInt(starsContainer.dataset.rating) || 0;
+    const text = reviewText.value.trim();
+    
+    if (rating === 0) {
+        showToast('Please select a star rating', 'warning');
+        return;
+    }
+    
+    if (text.length < 5) {
+        showToast('Please write a review with at least 5 characters', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/submit_review', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                movie_id: movieId,
+                rating: rating,
+                review_text: text
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            showToast('Review submitted successfully!', 'success');
+            reviewText.value = '';
+            starsContainer.dataset.rating = '0';
+            highlightStars(starsContainer, 0);
+            loadMovieReviews(movieId); // Reload reviews
+        } else {
+            showToast(result.error || 'Failed to submit review', 'error');
+        }
+    } catch (error) {
+        console.error('Error submitting review:', error);
+        showToast('Network error. Please try again.', 'error');
+    }
+}
+
+function connectWithUser(username) {
+    showToast(`Connection request sent to ${username}!`, 'info');
+    // Here you could implement actual user connection functionality
+    // For now, just show a notification
+}
+
 // Export functions for use in other scripts
 window.showMovieDetails = showMovieDetails;
 window.likeMovie = likeMovie;
@@ -400,3 +604,5 @@ window.addToWatchlist = addToWatchlist;
 window.removeFromWatchlist = removeFromWatchlist;
 window.toggleLike = toggleLike;
 window.toggleWatchlist = toggleWatchlist;
+window.submitReview = submitReview;
+window.connectWithUser = connectWithUser;
