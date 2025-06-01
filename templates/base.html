@@ -114,10 +114,12 @@
         {% endif %}
     {% endwith %}
 
-    <!-- Theme Toggle Button -->
+    <!-- Theme Toggle Button (only show on settings page) -->
+    {% if request.endpoint == 'settings' %}
     <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">
         <i class="fas fa-sun" id="themeIcon"></i>
     </button>
+    {% endif %}
 
     <!-- Main Content -->
     <main>

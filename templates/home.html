@@ -70,17 +70,13 @@
 
     <!-- Movie Sections -->
     <div class="movie-sections">
-        <!-- Just Dropped for You -->
-        {% if just_dropped and (just_dropped.fresh_releases or just_dropped.rare_finds) %}
-        <section class="movie-section just-dropped-section">
+        <!-- Fresh Releases -->
+        {% if just_dropped and just_dropped.fresh_releases %}
+        <section class="movie-section">
             <h3 class="section-title">
-                <i class="fas fa-gift me-2" style="color: #ffd700;"></i>
-                🎁 Just Dropped for You
+                <i class="fas fa-sparkles me-2" style="color: #ffd700;"></i>
+                Fresh Releases
             </h3>
-            <p class="section-subtitle">Fresh releases & rare finds — straight to your screen</p>
-            
-            {% if just_dropped.fresh_releases %}
-            <h4 class="subsection-title">Fresh Releases</h4>
             <div class="movie-row">
                 <div class="movie-scroll">
                     {% for movie in just_dropped.fresh_releases %}
@@ -109,10 +105,16 @@
                     {% endfor %}
                 </div>
             </div>
-            {% endif %}
-            
-            {% if just_dropped.rare_finds %}
-            <h4 class="subsection-title">Hidden Gems</h4>
+        </section>
+        {% endif %}
+
+        <!-- Hidden Gems -->
+        {% if just_dropped and just_dropped.rare_finds %}
+        <section class="movie-section">
+            <h3 class="section-title">
+                <i class="fas fa-gem me-2" style="color: #9333ea;"></i>
+                Hidden Gems
+            </h3>
             <div class="movie-row">
                 <div class="movie-scroll">
                     {% for movie in just_dropped.rare_finds %}
@@ -141,7 +143,6 @@
                     {% endfor %}
                 </div>
             </div>
-            {% endif %}
         </section>
         {% endif %}
 
