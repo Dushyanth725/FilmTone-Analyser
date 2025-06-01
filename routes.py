@@ -1,9 +1,12 @@
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 import json
 import os
 import logging
+import uuid
+from PIL import Image
 
 from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory
@@ -790,5 +793,126 @@ def profile():
 @login_required  
 def settings():
     return render_template('settings.html')
+
+# Configuration for file uploads
+UPLOAD_FOLDER = 'static/uploads/profile_pictures'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+def allowed_file(filename):
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def resize_image(image_path, size=(200, 200)):
+    """Resize and optimize uploaded image"""
+    try:
+        with Image.open(image_path) as img:
+            # Convert to RGB if necessary
+            if img.mode in ('RGBA', 'LA', 'P'):
+                img = img.convert('RGB')
+            
+            # Resize image while maintaining aspect ratio
+            img.thumbnail(size, Image.Resampling.LANCZOS)
+            
+            # Create a square image with padding if needed
+            new_img = Image.new('RGB', size, (255, 255, 255))
+            
+            # Center the image
+            x = (size[0] - img.width) // 2
+            y = (size[1] - img.height) // 2
+            new_img.paste(img, (x, y))
+            
+            # Save optimized image
+            new_img.save(image_path, 'JPEG', quality=85, optimize=True)
+            return True
+    except Exception as e:
+        logging.error(f"Error resizing image: {e}")
+        return False
+
+@app.route('/upload-profile-picture', methods=['POST'])
+@login_required
+def upload_profile_picture():
+    try:
+        if 'profile_picture' not in request.files:
+            return jsonify({'error': 'No file selected'}), 400
+        
+        file = request.files['profile_picture']
+        
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        if not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type. Please upload PNG, JPG, JPEG, or GIF files.'}), 400
+        
+        # Check file size
+        if len(file.read()) > MAX_FILE_SIZE:
+            return jsonify({'error': 'File too large. Maximum size is 5MB.'}), 400
+        
+        file.seek(0)  # Reset file pointer
+        
+        # Generate unique filename
+        file_extension = file.filename.rsplit('.', 1)[1].lower()
+        filename = f"{current_user.id}_{uuid.uuid4().hex}.{file_extension}"
+        
+        # Ensure upload directory exists
+        os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+        
+        # Save file
+        file_path = os.path.join(UPLOAD_FOLDER, filename)
+        file.save(file_path)
+        
+        # Resize and optimize image
+        if not resize_image(file_path):
+            os.remove(file_path)
+            return jsonify({'error': 'Failed to process image'}), 500
+        
+        # Remove old profile picture if exists
+        if current_user.profile_picture:
+            old_file_path = os.path.join('static', current_user.profile_picture.lstrip('/'))
+            if os.path.exists(old_file_path):
+                try:
+                    os.remove(old_file_path)
+                except Exception as e:
+                    logging.warning(f"Could not remove old profile picture: {e}")
+        
+        # Update user's profile picture in database
+        current_user.profile_picture = f'/uploads/profile_pictures/{filename}'
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'profile_picture_url': current_user.profile_picture,
+            'message': 'Profile picture updated successfully!'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error uploading profile picture: {e}")
+        return jsonify({'error': 'Failed to upload profile picture'}), 500
+
+@app.route('/remove-profile-picture', methods=['POST'])
+@login_required
+def remove_profile_picture():
+    try:
+        # Remove file from filesystem
+        if current_user.profile_picture:
+            file_path = os.path.join('static', current_user.profile_picture.lstrip('/'))
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except Exception as e:
+                    logging.warning(f"Could not remove profile picture file: {e}")
+        
+        # Update database
+        current_user.profile_picture = None
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Profile picture removed successfully!'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error removing profile picture: {e}")
+        return jsonify({'error': 'Failed to remove profile picture'}), 500
 
 
