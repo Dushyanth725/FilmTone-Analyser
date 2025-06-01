@@ -342,6 +342,20 @@ body {
     padding: 1rem;
 }
 
+/* Light mode poster overlay */
+[data-theme="light"] .poster-overlay {
+    background: linear-gradient(transparent 50%, rgba(255,255,255,0.95));
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .poster-info .poster-title {
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .poster-info .poster-year {
+    color: var(--text-secondary);
+}
+
 .movie-poster:hover .poster-overlay {
     opacity: 1;
 }
