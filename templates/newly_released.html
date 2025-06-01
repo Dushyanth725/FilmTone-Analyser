@@ -8,7 +8,7 @@
     <header class="newly-released-header">
         <div class="container-fluid">
             <h1 class="comic-title">📅 All Movies Released in {{ movies_data.month }}</h1>
-            <p class="subtitle">{{ movies_data.region_name }} • Updated automatically • Sorted by newest first • Includes AI vibes & picks</p>
+            <p class="subtitle">{{ movies_data.region_name }} • Updated automatically • Sorted by newest first</p>
             {% if movies_data.date_range %}
             <p class="date-range">{{ movies_data.date_range }}</p>
             {% endif %}
@@ -34,9 +34,7 @@
                 <div class="summary-card vibe-card">
                     <h3>🎭 Monthly Vibe</h3>
                     <p class="monthly-vibe">{{ movies_data.summary.monthly_vibe }}</p>
-                    <div class="gemini-badge">
-                        <i class="fas fa-robot"></i> Powered by AI
-                    </div>
+
                 </div>
             </div>
         </div>
@@ -91,64 +89,30 @@
                         {% endif %}
                     </div>
                     
-                    <div class="movie-info">
-                        <h4 class="movie-title">{{ movie.title }}</h4>
-                        
-                        <!-- Release Date & Language -->
-                        <div class="movie-meta">
-                            <span class="release-date">
-                                <i class="fas fa-calendar"></i>
-                                {{ movie.release_date }}
-                            </span>
-                            {% if movie.original_language %}
-                            <span class="language">
-                                <i class="fas fa-globe"></i>
-                                {{ movie.original_language.upper() }}
-                            </span>
-                            {% endif %}
+                    <div class="poster-overlay">
+                        <div class="poster-actions">
+                            <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                <i class="fas fa-plus"></i>
+                            </button>
                         </div>
-                        
-                        <!-- Mood Tag from Gemini -->
-                        {% if movie.mood_tag %}
-                        <div class="mood-tag">
-                            <i class="fas fa-heart"></i>
-                            {{ movie.mood_tag }}
-                        </div>
-                        {% endif %}
-                        
-                        <!-- Genre Highlight -->
-                        {% if movie.genre_highlight %}
-                        <div class="genre-highlight">
-                            {{ movie.genre_highlight }}
-                        </div>
-                        {% endif %}
-                        
-                        <!-- One-liner Description -->
-                        {% if movie.one_liner %}
-                        <p class="one-liner">{{ movie.one_liner }}</p>
-                        {% endif %}
-                        
-                        <!-- Rating & Votes -->
-                        <div class="rating-info">
-                            {% if movie.vote_average %}
-                            <span class="rating">
+                        <div class="poster-info">
+                            <p class="poster-title">{{ movie.title }}</p>
+                            <div class="poster-rating">
+                                {% if movie.vote_average %}
                                 <i class="fas fa-star"></i>
-                                {{ "%.1f"|format(movie.vote_average) }}
-                            </span>
-                            {% endif %}
-                            {% if movie.vote_count %}
-                            <span class="vote-count">
-                                {{ movie.vote_count }} votes
-                            </span>
-                            {% endif %}
+                                <span>{{ "%.1f"|format(movie.vote_average) }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="poster-meta">
+                                <span class="release-date">{{ movie.release_date }}</span>
+                                {% if movie.region and selected_region == 'All' %}
+                                <span class="region-tag">{{ movie.region }}</span>
+                                {% endif %}
+                            </div>
                         </div>
-                        
-                        <!-- Region Badge -->
-                        {% if movie.region and selected_region == 'All' %}
-                        <div class="region-badge">
-                            {{ movie.region }}
-                        </div>
-                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}
@@ -176,7 +140,7 @@
 <style>
 .newly-released-container {
     min-height: 100vh;
-    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    background: #000000;
     color: #ffffff;
     padding-bottom: 100px;
 }
@@ -342,44 +306,43 @@
 
 /* Movies Grid */
 .movies-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 1.5rem;
     margin-bottom: 3rem;
+    justify-content: center;
 }
 
 .movie-card {
-    background: #333;
-    border-radius: 12px;
-    overflow: hidden;
+    background: transparent;
     cursor: pointer;
     transition: all 0.3s ease;
-    border: 1px solid #444;
     position: relative;
+    width: 200px;
 }
 
 .movie-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.2);
-    border-color: #ffd700;
+    transform: translateY(-10px);
 }
 
 .movie-poster {
     position: relative;
-    height: 400px;
-    background: #222;
+    height: 300px;
+    border-radius: 12px;
     overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.movie-poster:hover {
+    box-shadow: 0 8px 40px rgba(255, 215, 0, 0.3);
 }
 
 .movie-poster img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.3s ease;
-}
-
-.movie-card:hover .movie-poster img {
-    transform: scale(1.05);
+    border-radius: 12px;
 }
 
 .no-poster {
@@ -436,90 +399,91 @@
     color: #000;
 }
 
-/* Movie Info */
-.movie-info {
+/* Poster Overlay - Same as Homepage */
+.poster-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent 0%, transparent 60%, rgba(0,0,0,0.8) 100%);
+    opacity: 0;
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     padding: 1rem;
 }
 
-.movie-title {
-    color: #fff;
-    font-size: 1.1rem;
-    margin-bottom: 0.5rem;
-    font-weight: 600;
-    line-height: 1.3;
+.movie-card:hover .poster-overlay {
+    opacity: 1;
 }
 
-.movie-meta {
+.poster-actions {
     display: flex;
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    color: #ccc;
+    gap: 0.5rem;
+    align-self: flex-end;
 }
 
-.movie-meta span {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-}
-
-.mood-tag {
-    background: linear-gradient(45deg, #667eea, #764ba2);
+.action-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
     color: white;
-    padding: 0.3rem 0.8rem;
-    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.action-btn:hover {
+    background: rgba(255, 215, 0, 0.8);
+    color: #000;
+    transform: scale(1.1);
+}
+
+.poster-info {
+    align-self: flex-start;
+    width: 100%;
+}
+
+.poster-title {
+    color: white;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    line-height: 1.2;
+}
+
+.poster-rating {
+    color: #ffd700;
     font-size: 0.8rem;
-    display: inline-flex;
+    margin-bottom: 0.3rem;
+    display: flex;
     align-items: center;
     gap: 0.3rem;
-    margin-bottom: 0.5rem;
 }
 
-.genre-highlight {
-    background: #555;
-    color: #ffd700;
-    padding: 0.2rem 0.6rem;
-    border-radius: 10px;
-    font-size: 0.8rem;
-    display: inline-block;
-    margin-bottom: 0.5rem;
-}
-
-.one-liner {
-    color: #ccc;
-    font-size: 0.9rem;
-    font-style: italic;
-    margin-bottom: 0.5rem;
-    line-height: 1.3;
-}
-
-.rating-info {
+.poster-meta {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.5rem;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
+    color: #ccc;
 }
 
-.rating {
-    color: #ffd700;
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-}
-
-.vote-count {
-    color: #999;
-}
-
-.region-badge {
+.region-tag {
     background: #ffd700;
     color: #000;
-    padding: 0.2rem 0.6rem;
-    border-radius: 10px;
-    font-size: 0.75rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 8px;
+    font-size: 0.7rem;
     font-weight: bold;
-    display: inline-block;
 }
 
 /* Empty State */
