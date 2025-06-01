@@ -287,11 +287,18 @@ def api_recommend():
         else:
             movie_details = target_movie
         
-        # Analyze with mood-based intelligence
-        mood_analysis = gemini_service.analyze_movie_mood(movie_details)
+        # Get movie keywords for enhanced analysis
+        movie_with_keywords = tmdb_service.get_movie_details(movie_details['id'])
         
-        # Get 20 mood-matched recommendations instead of categories
-        recommendations = tmdb_service.get_mood_based_recommendations(mood_analysis, target_movie)
+        # Use Gemini to get movie recommendations in clean title format
+        gemini_recommendations = gemini_service.get_movie_recommendations(movie_with_keywords)
+        
+        # Convert Gemini recommendations to full movie data using TMDB search
+        recommendations = []
+        for title in gemini_recommendations:
+            search_results = tmdb_service.search_movies(title)
+            if search_results:
+                recommendations.append(search_results[0])  # Take the best match
         
         # Take top 20 recommendations and add vibe match percentages
         mood_matched_movies = []
