@@ -54,7 +54,7 @@ def login():
     
     # Pass Firebase configuration to template
     firebase_config = {
-        'firebase_api_key': os.environ.get('FIREBASE_API_KEY', ''),
+        'firebase_api_key': os.environ.get('GOOGLE_API_KEY', ''),
         'firebase_auth_domain': os.environ.get('FIREBASE_AUTH_DOMAIN', ''),
         'firebase_project_id': os.environ.get('FIREBASE_PROJECT_ID', ''),
         'firebase_storage_bucket': os.environ.get('FIREBASE_STORAGE_BUCKET', ''),
