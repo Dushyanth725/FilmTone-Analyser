@@ -1,0 +1,111 @@
+Goal Summary
+We are doing 3 major changes to your movie app UI:
+
+Remove the "Just Dropped for You" section from homepage.
+
+Remove the dark/light mode toggle from all pages, but keep it in Settings page.
+
+Ensure that the homepage still displays Fresh Releases and Hidden Gems sections clearly.
+
+🛠 STEP 1: REMOVE “Just Dropped for You” Section
+This section looks like this visually:
+
+🎁 Just Dropped for You
+Fresh releases & rare finds — straight to your screen
+
+🔍 Where to Look (React):
+In your HomePage.jsx (or Home.js, HomeScreen.js, etc), find something like this:
+
+jsx
+Copy
+Edit
+<div className="header-title">
+  <h2>🎁 Just Dropped for You</h2>
+  <p>Fresh releases & rare finds — straight to your screen</p>
+</div>
+Or if you're using Tailwind CSS:
+
+jsx
+Copy
+Edit
+<div className="text-white px-4 py-2">
+  <h2 className="text-2xl font-bold">🎁 Just Dropped for You</h2>
+  <p className="text-sm text-gray-400">Fresh releases & rare finds — straight to your screen</p>
+</div>
+✅ What To Do:
+🧽 Delete the entire <div> that contains both the <h2> and <p>.
+
+Your file might now jump straight to:
+
+jsx
+Copy
+Edit
+<h3 className="text-yellow-400 text-xl font-semibold mt-4 mb-2">Fresh Releases</h3>
+<HorizontalScroll items={freshMovies} tag="FRESH RELEASE" />
+🛠 STEP 2: REMOVE THE THEME TOGGLE BUTTON FROM ALL PAGES (EXCEPT SETTINGS)
+🎯 What is the Theme Toggle?
+It’s a button that switches between dark/light mode. You probably have this in your Navbar.jsx, Header.jsx, or maybe globally in App.jsx.
+
+It might look like:
+
+jsx
+Copy
+Edit
+<button className="toggle-btn" onClick={toggleTheme}>🌙</button>
+Or this:
+
+jsx
+Copy
+Edit
+<MoonIcon onClick={toggleTheme} className="cursor-pointer" />
+✅ GOAL:
+We only want this toggle to appear on the Settings page.
+
+🔥 SUPER DETAILED FIX 🔥
+🧩 Step 1: Use useLocation() from React Router
+This will help us know what page we are on, so we can hide the button conditionally.
+
+js
+Copy
+Edit
+import { useLocation } from 'react-router-dom';
+
+const location = useLocation();
+🧩 Step 2: Wrap the button like this:
+jsx
+Copy
+Edit
+{location.pathname === "/settings" && (
+  <button className="toggle-btn" onClick={toggleTheme}>🌙</button>
+)}
+Or in Tailwind CSS:
+
+jsx
+Copy
+Edit
+{location.pathname === "/settings" && (
+  <button onClick={toggleTheme} className="text-white bg-gray-700 rounded-full px-2 py-1">
+    Toggle Theme
+  </button>
+)}
+🧠 BONUS: If you’re using a separate SettingsPage.jsx, you can even move the toggle button completely into that component. Just delete it everywhere else!
+🛠 STEP 3: KEEP FRESH RELEASES + HIDDEN GEMS ONLY
+What you want to KEEP:
+In your HomePage.jsx, make sure this stays intact:
+
+jsx
+Copy
+Edit
+<h3 className="text-yellow-400 text-xl font-semibold mt-4 mb-2">Fresh Releases</h3>
+<HorizontalScroll items={freshMovies} tag="FRESH RELEASE" />
+
+<h3 className="text-yellow-400 text-xl font-semibold mt-6 mb-2">Hidden Gems</h3>
+<HorizontalScroll items={hiddenGems} tag="HIDDEN GEM" />
+This keeps your two movie categories alive and well.
+
+🧪 FINAL CHECKLIST
+✅ Task	Status
+“Just Dropped for You” removed?	✅ Delete <h2> + <p>
+Theme toggle only on settings?	✅ Use location.pathname === '/settings'
+Fresh Releases section showing?	✅
+Hidden Gems section showing?	✅

@@ -108,132 +108,141 @@ function filterMovies(region) {
     font-style: italic;
 }
 
-.industry-selection {
+.filter-section {
     padding: 1rem 0;
     margin-bottom: 2rem;
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
 }
 
-.selection-title {
-    color: var(--accent-yellow);
-    font-size: 1.3rem;
-    margin-bottom: 1rem;
-}
-
-.industry-buttons {
+.filter-container {
     display: flex;
     flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.filter-btn {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 2px solid var(--border-color);
+    padding: 0.75rem 1.25rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
     gap: 0.5rem;
 }
 
-.industry-btn {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-    padding: 0.75rem 1.5rem;
-    border-radius: 25px;
-    text-decoration: none;
-    border: 2px solid var(--border-color);
-    transition: all 0.3s ease;
-    font-weight: 600;
-}
-
-.industry-btn:hover {
-    background-color: var(--accent-yellow);
-    color: var(--bg-primary);
-    transform: translateY(-2px);
-}
-
-.industry-btn.active {
+.filter-btn:hover {
     background-color: var(--accent-yellow);
     color: var(--bg-primary);
     border-color: var(--accent-yellow);
+    transform: translateY(-2px);
 }
 
-.section-heading {
+.filter-btn.active {
+    background-color: var(--accent-yellow);
+    color: var(--bg-primary);
+    border-color: var(--accent-yellow);
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+}
+
+.section-title {
     color: var(--accent-yellow);
     margin-bottom: 2rem;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
+    font-weight: bold;
 }
 
-.movies-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1.5rem;
+.movie-row {
+    margin-bottom: 3rem;
 }
 
-.movie-card {
-    background-color: var(--bg-secondary);
-    border-radius: 10px;
+.movie-scroll {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding: 1rem 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-yellow) var(--bg-secondary);
+}
+
+.movie-scroll::-webkit-scrollbar {
+    height: 8px;
+}
+
+.movie-scroll::-webkit-scrollbar-track {
+    background: var(--bg-secondary);
+    border-radius: 4px;
+}
+
+.movie-scroll::-webkit-scrollbar-thumb {
+    background: var(--accent-yellow);
+    border-radius: 4px;
+}
+
+.movie-poster {
+    min-width: 180px;
+    width: 180px;
+    height: 270px;
+    position: relative;
+    border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
     transition: all 0.3s ease;
     border: 2px solid var(--border-color);
 }
 
-.movie-card:hover {
-    transform: translateY(-5px);
+.movie-poster:hover {
+    transform: scale(1.05);
     border-color: var(--accent-yellow);
     box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
 }
 
-.movie-poster-container {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-}
-
-.movie-poster-img {
+.movie-poster img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.new-badge {
+.poster-overlay {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    background: linear-gradient(45deg, #ff6b6b, #ff8e53);
-    color: white;
-    padding: 4px 8px;
-    border-radius: 12px;
-    font-size: 0.7rem;
-    font-weight: bold;
-    z-index: 2;
-}
-
-.movie-overlay {
-    position: absolute;
-    top: 0;
+    bottom: 0;
     left: 0;
     right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+    color: white;
+    padding: 1rem;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
 }
 
-.movie-card:hover .movie-overlay {
-    opacity: 1;
+.movie-poster:hover .poster-overlay {
+    transform: translateY(0);
 }
 
-.movie-actions {
+.poster-actions {
     display: flex;
-    gap: 1rem;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
 .action-btn {
     background-color: var(--accent-yellow);
     color: var(--bg-primary);
     border: none;
-    padding: 0.5rem;
+    padding: 0.4rem;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     cursor: pointer;
     transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .action-btn:hover {
@@ -241,32 +250,16 @@ function filterMovies(region) {
     transform: scale(1.1);
 }
 
-.movie-info {
-    padding: 1rem;
-}
-
-.movie-title {
-    color: var(--text-primary);
-    font-size: 1rem;
+.poster-title {
+    font-size: 0.9rem;
     font-weight: bold;
-    margin-bottom: 0.5rem;
-    line-height: 1.3;
+    margin-bottom: 0.25rem;
+    line-height: 1.2;
 }
 
-.movie-release-date {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-    margin-bottom: 0.5rem;
-}
-
-.movie-rating {
+.poster-rating {
+    font-size: 0.8rem;
     color: var(--accent-yellow);
-    font-size: 0.9rem;
-    margin-bottom: 0.5rem;
-}
-
-.movie-genres {
-    margin-top: 0.5rem;
 }
 
 .no-movies {
