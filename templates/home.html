@@ -13,9 +13,14 @@
                 </div>
                 <div class="col-auto">
                     <div class="dropdown">
-                        <button class="btn comic-btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                            <i class="fas fa-user me-2"></i>
-                            {{ current_user.email }}
+                        <button class="btn comic-btn-secondary dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown">
+                            {% if current_user.profile_picture %}
+                                <img src="{{ url_for('static', filename=current_user.profile_picture) }}" 
+                                     alt="Profile Picture" class="header-profile-img me-2">
+                            {% else %}
+                                <i class="fas fa-user me-2"></i>
+                            {% endif %}
+                            {{ current_user.username }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end comic-dropdown">
                             <li><a class="dropdown-item" href="{{ url_for('profile') }}">
@@ -221,4 +226,29 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.header-profile-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent-yellow);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.header-profile-img:hover {
+    transform: scale(1.1);
+    border-color: var(--accent-orange);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+}
+
+.dropdown-toggle.d-flex {
+    align-items: center;
+    text-decoration: none;
+}
+</style>
 {% endblock %}
