@@ -214,12 +214,13 @@ def home():
 @app.route('/newly-released')
 @login_required
 def newly_released():
-    region = request.args.get('region', 'Hollywood')
+    region = request.args.get('region', 'All')
     try:
         movies = tmdb_service.get_newly_released_movies(region)
         
-        # Available film industries
+        # Available film industries with "All" as default
         industries = [
+            'All',
             'Hollywood',
             'Bollywood', 
             'Kollywood',
@@ -237,7 +238,7 @@ def newly_released():
         return render_template('newly_released.html', 
                              movies=[],
                              selected_region=region,
-                             industries=['Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood'])
+                             industries=['All', 'Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood'])
 
 @app.route('/recommend')
 @login_required

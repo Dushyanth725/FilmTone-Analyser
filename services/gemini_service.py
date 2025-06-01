@@ -357,3 +357,58 @@ Why: <short reason>
             'international': [],
             'all_recommendations': []
         }
+
+    def get_current_month_movies(self) -> List[str]:
+        """Get current month released movies using Gemini AI"""
+        try:
+            from datetime import datetime
+            current_month = datetime.now().strftime("%B %Y")
+            
+            # Initialize Gemini
+            genai.configure(api_key=self.api_key)
+            model = genai.GenerativeModel('gemini-pro')
+            
+            prompt = f"""
+            List all major movies that were released in {current_month} across all film industries worldwide.
+            
+            Include movies from:
+            - Hollywood (English)
+            - Bollywood (Hindi)
+            - Kollywood (Tamil) 
+            - Tollywood (Telugu)
+            - Mollywood (Malayalam)
+            - Other international cinema
+            
+            Provide ONLY the movie titles in a simple list format, one per line.
+            Focus on theatrical releases and major streaming platform releases.
+            Include both big budget and notable independent films.
+            
+            Return at least 20-30 movie titles if available for this month.
+            """
+            
+            response = model.generate_content(prompt)
+            response_text = response.text.strip()
+            
+            # Parse the response into a list of movie titles
+            movie_titles = []
+            for line in response_text.split('\n'):
+                line = line.strip()
+                # Clean up the line (remove numbers, bullets, etc.)
+                if line and not line.startswith('#'):
+                    # Remove common prefixes like "1.", "•", "-", etc.
+                    cleaned_line = line
+                    for prefix in ['1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.', '9.', '10.', 
+                                  '11.', '12.', '13.', '14.', '15.', '16.', '17.', '18.', '19.', '20.',
+                                  '•', '-', '*', '▪']:
+                        if cleaned_line.startswith(prefix):
+                            cleaned_line = cleaned_line[len(prefix):].strip()
+                    
+                    if cleaned_line and len(cleaned_line) > 2:
+                        movie_titles.append(cleaned_line)
+            
+            logging.info(f"Got {len(movie_titles)} current month movies from Gemini")
+            return movie_titles
+            
+        except Exception as e:
+            logging.error(f"Error getting current month movies from Gemini: {e}")
+            return []

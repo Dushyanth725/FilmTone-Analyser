@@ -373,68 +373,107 @@ class TMDBService:
             logging.error(f"Error getting just dropped movies: {e}")
             return {'fresh_releases': [], 'rare_finds': []}
     
-    def get_newly_released_movies(self, region_tag: str = 'Hollywood') -> List[Dict]:
-        """Get newly released movies by film industry region"""
+    def get_current_month_movies_with_posters(self, gemini_titles: List[str]) -> List[Dict]:
+        """Get movie details with posters for Gemini-provided current month titles"""
         try:
-            # Map regions to TMDB parameters
-            industry_params = {
-                'Hollywood': {
-                    'region': 'US',
-                    'with_original_language': 'en'
-                },
-                'Bollywood': {
-                    'region': 'IN',
-                    'with_original_language': 'hi'
-                },
-                'Kollywood': {
-                    'region': 'IN',
-                    'with_original_language': 'ta'
-                },
-                'Tollywood': {
-                    'region': 'IN',
-                    'with_original_language': 'te'
-                },
-                'Mollywood': {
-                    'region': 'IN',
-                    'with_original_language': 'ml'
-                }
-            }
+            movies_with_details = []
             
-            params = industry_params.get(region_tag, industry_params['Hollywood'])
-            
-            # Get current date for filtering
-            from datetime import datetime, timedelta
-            today = datetime.now().strftime('%Y-%m-%d')
-            past_month = (datetime.now() - timedelta(days=90)).strftime('%Y-%m-%d')
-            
-            # Discover newly released movies
-            discover_params = {
-                'sort_by': 'release_date.desc',
-                'primary_release_date.gte': past_month,
-                'primary_release_date.lte': today,
-                'vote_count.gte': 10,
-                'page': 1
-            }
-            
-            # Add region-specific parameters
-            discover_params.update(params)
-            
-            data = self._make_request('discover/movie', discover_params)
-            
-            if data and 'results' in data:
-                movies = data['results'][:20]  # Limit to 20 movies
+            for title in gemini_titles:
+                # Search for each movie title
+                search_results = self.search_movies(title)
                 
-                # Add poster URLs and new badge
-                for movie in movies:
+                if search_results:
+                    # Take the first (most relevant) result
+                    movie = search_results[0]
+                    
+                    # Add poster URL
                     if movie.get('poster_path'):
                         movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-                    movie['is_new_release'] = True
-                    movie['region'] = region_tag
-                
-                logging.info(f"Retrieved {len(movies)} newly released {region_tag} movies")
-                return movies
+                    
+                    # Mark as current month release
+                    movie['is_current_month'] = True
+                    movie['original_title_from_gemini'] = title
+                    
+                    movies_with_details.append(movie)
             
+            logging.info(f"Retrieved {len(movies_with_details)} current month movies with posters")
+            return movies_with_details
+            
+        except Exception as e:
+            logging.error(f"Error getting current month movies with posters: {e}")
             return []
+
+    def get_newly_released_movies(self, region_tag: str = 'All') -> List[Dict]:
+        """Get current month movies using Gemini + TMDB integration"""
+        try:
+            # Import here to avoid circular imports
+            from services.gemini_service import GeminiService
+            gemini_service = GeminiService()
+            
+            if region_tag == 'All':
+                # Get all current month movies from Gemini
+                gemini_titles = gemini_service.get_current_month_movies()
+                return self.get_current_month_movies_with_posters(gemini_titles)
+            else:
+                # For specific regions, use the old method
+                industry_params = {
+                    'Hollywood': {
+                        'region': 'US',
+                        'with_original_language': 'en'
+                    },
+                    'Bollywood': {
+                        'region': 'IN',
+                        'with_original_language': 'hi'
+                    },
+                    'Kollywood': {
+                        'region': 'IN',
+                        'with_original_language': 'ta'
+                    },
+                    'Tollywood': {
+                        'region': 'IN',
+                        'with_original_language': 'te'
+                    },
+                    'Mollywood': {
+                        'region': 'IN',
+                        'with_original_language': 'ml'
+                    }
+                }
+                
+                params = industry_params.get(region_tag, industry_params['Hollywood'])
+                
+                # Get current date for filtering
+                from datetime import datetime, timedelta
+                today = datetime.now().strftime('%Y-%m-%d')
+                past_month = (datetime.now() - timedelta(days=90)).strftime('%Y-%m-%d')
+                
+                # Discover newly released movies
+                discover_params = {
+                    'sort_by': 'release_date.desc',
+                    'primary_release_date.gte': past_month,
+                    'primary_release_date.lte': today,
+                    'vote_count.gte': 10,
+                    'page': 1
+                }
+                
+                # Add region-specific parameters
+                discover_params.update(params)
+                
+                data = self._make_request('discover/movie', discover_params)
+                
+                if data and 'results' in data:
+                    movies = data['results'][:20]  # Limit to 20 movies
+                    
+                    # Add poster URLs and new badge
+                    for movie in movies:
+                        if movie.get('poster_path'):
+                            movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                        movie['is_new_release'] = True
+                        movie['region'] = region_tag
+                    
+                    logging.info(f"Retrieved {len(movies)} newly released {region_tag} movies")
+                    return movies
+                
+                return []
             
         except Exception as e:
             logging.error(f"Error getting newly released movies for {region_tag}: {e}")

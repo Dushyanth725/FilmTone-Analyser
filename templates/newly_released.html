@@ -7,51 +7,48 @@
     <!-- Header -->
     <header class="newly-released-header">
         <div class="container-fluid">
-            <h1 class="comic-title">
-                <i class="fas fa-film me-2" style="color: #ffd700;"></i>
-                📽️ Newly Released
-            </h1>
-            <p class="subtitle">Fresh movies from different film industries</p>
+            <h1 class="comic-title">Newly Released</h1>
+            <p class="subtitle">Current month movies from all film industries</p>
         </div>
     </header>
 
-    <!-- Industry Selection -->
-    <div class="industry-selection">
+    <!-- Industry Filter -->
+    <div class="filter-section">
         <div class="container-fluid">
-            <h3 class="selection-title">🌍 Select Film Industry:</h3>
-            <div class="industry-buttons">
+            <div class="filter-container">
                 {% for industry in industries %}
-                <a href="{{ url_for('newly_released', region=industry) }}" 
-                   class="industry-btn {% if selected_region == industry %}active{% endif %}">
-                    {{ industry }}
-                    {% if industry == 'Kollywood' %}(Tamil){% endif %}
-                    {% if industry == 'Tollywood' %}(Telugu){% endif %}
-                    {% if industry == 'Bollywood' %}(Hindi){% endif %}
-                    {% if industry == 'Mollywood' %}(Malayalam){% endif %}
-                </a>
+                <button onclick="filterMovies('{{ industry }}')" 
+                        class="filter-btn {% if selected_region == industry %}active{% endif %}"
+                        data-region="{{ industry }}">
+                    <i class="fas fa-filter"></i>
+                    {% if industry == 'All' %}All Industries{% else %}{{ industry }}{% endif %}
+                </button>
                 {% endfor %}
             </div>
         </div>
     </div>
 
-    <!-- Movies Grid -->
+    <!-- Movies Section -->
     <div class="movies-section">
         <div class="container-fluid">
             {% if movies %}
-            <h4 class="section-heading">Latest {{ selected_region }} Releases</h4>
-            <div class="movies-grid">
-                {% for movie in movies %}
-                <div class="movie-card" onclick="showMovieDetails({{ movie.id }})">
-                    <div class="movie-poster-container">
+            <h3 class="section-title">
+                {% if selected_region == 'All' %}
+                This Month's Global Releases
+                {% else %}
+                Latest {{ selected_region }} Releases
+                {% endif %}
+            </h3>
+            
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in movies %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
                         <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
-                             alt="{{ movie.title }}" loading="lazy" class="movie-poster-img">
+                             alt="{{ movie.title }}" loading="lazy">
                         
-                        <!-- New Release Badge -->
-                        <div class="new-badge">NEW!</div>
-                        
-                        <!-- Overlay with actions -->
-                        <div class="movie-overlay">
-                            <div class="movie-actions">
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
                                 <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
                                     <i class="fas fa-heart"></i>
                                 </button>
@@ -59,47 +56,24 @@
                                     <i class="fas fa-plus"></i>
                                 </button>
                             </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ movie.vote_average|round(1) if movie.vote_average else 'N/A' }}
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    
-                    <div class="movie-info">
-                        <h5 class="movie-title">{{ movie.title }}</h5>
-                        <p class="movie-release-date">
-                            <i class="fas fa-calendar me-1"></i>
-                            {{ movie.release_date if movie.release_date else 'Release date unknown' }}
-                        </p>
-                        {% if movie.vote_average %}
-                        <div class="movie-rating">
-                            <i class="fas fa-star"></i>
-                            {{ movie.vote_average|round(1) }}/10
-                        </div>
-                        {% endif %}
-                        {% if movie.genre_ids %}
-                        <div class="movie-genres">
-                            <small class="text-muted">
-                                {% for genre_id in movie.genre_ids[:2] %}
-                                    {% if genre_id == 28 %}Action{% endif %}
-                                    {% if genre_id == 35 %}Comedy{% endif %}
-                                    {% if genre_id == 18 %}Drama{% endif %}
-                                    {% if genre_id == 27 %}Horror{% endif %}
-                                    {% if genre_id == 10749 %}Romance{% endif %}
-                                    {% if genre_id == 878 %}Sci-Fi{% endif %}
-                                    {% if genre_id == 53 %}Thriller{% endif %}
-                                    {% if not loop.last %}, {% endif %}
-                                {% endfor %}
-                            </small>
-                        </div>
-                        {% endif %}
-                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
             {% else %}
             <div class="no-movies">
                 <div class="no-movies-content">
                     <i class="fas fa-film fa-3x mb-3"></i>
-                    <h4>No newly released movies found</h4>
-                    <p>Try selecting a different film industry or check back later for fresh releases.</p>
+                    <h4>No movies found</h4>
+                    <p>Try selecting a different filter or check back later.</p>
                 </div>
             </div>
             {% endif %}
@@ -107,29 +81,11 @@
     </div>
 </div>
 
-<!-- Bottom Navigation -->
-<nav class="bottom-nav">
-    <a href="{{ url_for('home') }}" class="nav-item">
-        <i class="fas fa-home"></i>
-        <span>Home</span>
-    </a>
-    <a href="{{ url_for('newly_released') }}" class="nav-item active">
-        <i class="fas fa-film"></i>
-        <span>Newly Released</span>
-    </a>
-    <a href="{{ url_for('recommend') }}" class="nav-item">
-        <i class="fas fa-magic"></i>
-        <span>Recommend</span>
-    </a>
-    <a href="{{ url_for('watchlist') }}" class="nav-item">
-        <i class="fas fa-bookmark"></i>
-        <span>Watchlist</span>
-    </a>
-    <a href="{{ url_for('profile') }}" class="nav-item">
-        <i class="fas fa-user"></i>
-        <span>Profile</span>
-    </a>
-</nav>
+<script>
+function filterMovies(region) {
+    window.location.href = "{{ url_for('newly_released') }}?region=" + region;
+}
+</script>
 {% endblock %}
 
 <style>
