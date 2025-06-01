@@ -260,6 +260,68 @@ body {
     border-color: var(--accent-orange);
 }
 
+/* Star Rating System */
+.star-rating {
+    margin: 0.5rem 0;
+}
+
+.stars {
+    display: inline-flex;
+    gap: 0.2rem;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.star {
+    color: #ffd700;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.star:hover {
+    transform: scale(1.1);
+}
+
+.star.text-secondary {
+    color: #666 !important;
+}
+
+.star.text-warning {
+    color: #ffd700 !important;
+}
+
+/* Review Items */
+.review-item {
+    background-color: var(--bg-tertiary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.review-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.review-user-avatar img {
+    border: 2px solid var(--accent-yellow);
+}
+
+.review-rating .star {
+    font-size: 0.9rem;
+    margin-right: 0.1rem;
+}
+
+.review-text {
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.add-review-form {
+    background-color: var(--bg-tertiary) !important;
+    border: 1px solid var(--border-color);
+}
+
 .comic-dropdown {
     background-color: var(--bg-tertiary) !important;
     border: 2px solid var(--border-color) !important;

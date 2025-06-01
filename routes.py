@@ -6,6 +6,7 @@ import json
 import os
 import logging
 import uuid
+from datetime import datetime
 from PIL import Image
 
 from app import app, db
@@ -1013,5 +1014,82 @@ def remove_profile_picture():
     except Exception as e:
         logging.error(f"Error removing profile picture: {e}")
         return jsonify({'error': 'Failed to remove profile picture'}), 500
+
+# Review System API Routes
+@app.route('/api/movies/<int:movie_id>/reviews')
+@login_required
+def get_movie_reviews(movie_id):
+    """Get all reviews for a specific movie"""
+    try:
+        reviews = MovieReview.query.filter_by(movie_id=movie_id).order_by(MovieReview.timestamp.desc()).all()
+        return jsonify([review.to_dict() for review in reviews])
+    except Exception as e:
+        logging.error(f"Error fetching movie reviews: {e}")
+        return jsonify({'error': 'Failed to fetch reviews'}), 500
+
+@app.route('/api/submit_review', methods=['POST'])
+@login_required
+def api_submit_review():
+    """Submit a movie review via API"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        movie_id = data.get('movie_id')
+        rating = data.get('rating')
+        review_text = data.get('review_text', '').strip()
+        
+        # Validation
+        if not movie_id or not isinstance(movie_id, int):
+            return jsonify({'error': 'Valid movie ID is required'}), 400
+        
+        if not rating or not isinstance(rating, int) or rating < 1 or rating > 5:
+            return jsonify({'error': 'Rating must be between 1 and 5 stars'}), 400
+        
+        if len(review_text) < 5:
+            return jsonify({'error': 'Review must be at least 5 characters long'}), 400
+        
+        # Get movie details to store movie title
+        tmdb_service = TMDBService()
+        movie_details = tmdb_service.get_movie_details(movie_id)
+        
+        if not movie_details:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Check if user already reviewed this movie
+        existing_review = MovieReview.query.filter_by(
+            user_id=current_user.id,
+            movie_id=movie_id
+        ).first()
+        
+        if existing_review:
+            # Update existing review
+            existing_review.rating = rating
+            existing_review.review_text = review_text
+            existing_review.timestamp = datetime.utcnow()
+        else:
+            # Create new review
+            new_review = MovieReview(
+                user_id=current_user.id,
+                movie_id=movie_id,
+                movie_title=movie_details['title'],
+                rating=rating,
+                review_text=review_text
+            )
+            db.session.add(new_review)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Review submitted successfully'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error submitting review: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to submit review'}), 500
 
 
