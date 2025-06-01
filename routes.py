@@ -640,73 +640,82 @@ def profile():
 def settings():
     return render_template('settings.html')
 
-@app.route('/auth/google', methods=['POST'])
-def google_auth():
-    """Handle Google OAuth authentication"""
+@app.route('/auth/firebase', methods=['POST'])
+def firebase_auth():
+    """Handle Firebase authentication"""
     try:
-        from google.oauth2 import id_token
-        from google.auth.transport import requests as google_requests
+        import firebase_admin
+        from firebase_admin import auth as firebase_auth_module
+        from firebase_admin import credentials
         
         data = request.get_json()
-        credential = data.get('credential')
+        uid = data.get('uid')
+        name = data.get('name')
+        email = data.get('email')
+        id_token = data.get('idToken')
         
-        if not credential:
-            return jsonify({'success': False, 'message': 'No credential provided'})
+        if not all([uid, email, id_token]):
+            return jsonify({'success': False, 'message': 'Missing required authentication data'})
         
-        # Verify the Google ID token
-        google_client_id = os.environ.get('GOOGLE_CLIENT_ID')
-        if not google_client_id:
-            return jsonify({'success': False, 'message': 'Google authentication not configured'})
+        # Verify it's a Gmail account
+        if not email.endswith('@gmail.com'):
+            return jsonify({'success': False, 'message': 'Only Gmail accounts are allowed'})
         
         try:
-            # Verify the token
-            idinfo = id_token.verify_oauth2_token(
-                credential, google_requests.Request(), google_client_id
-            )
+            # Initialize Firebase Admin SDK if not already initialized
+            if not firebase_admin._apps:
+                # Use environment variable for Firebase service account
+                firebase_config = os.environ.get('FIREBASE_SERVICE_ACCOUNT_KEY')
+                if firebase_config:
+                    import json
+                    cred = credentials.Certificate(json.loads(firebase_config))
+                    firebase_admin.initialize_app(cred)
+                else:
+                    # Use default credentials or service account file
+                    firebase_admin.initialize_app()
             
-            # Extract user information
-            google_id = idinfo['sub']
-            email = idinfo['email']
-            name = idinfo.get('name', '')
-            picture = idinfo.get('picture', '')
+            # Verify the Firebase ID token
+            decoded_token = firebase_auth_module.verify_id_token(id_token)
             
-            # Verify it's a Gmail account
-            if not email.endswith('@gmail.com'):
-                return jsonify({'success': False, 'message': 'Only Gmail accounts are allowed'})
+            # Check if the token is valid and matches the user
+            if decoded_token['uid'] != uid or decoded_token['email'] != email:
+                return jsonify({'success': False, 'message': 'Invalid authentication token'})
+            
+            # Check if email is verified
+            if not decoded_token.get('email_verified', False):
+                return jsonify({'success': False, 'message': 'Email not verified. Please verify your email first.'})
             
             # Check if user exists
             user = User.query.filter_by(email=email).first()
             
             if user:
-                # Update Google information if needed
+                # Update Firebase information if needed
                 if not user.google_id:
-                    user.google_id = google_id
+                    user.google_id = uid
                     user.is_google_user = True
                     user.name = name
-                    user.profile_picture = picture
                     db.session.commit()
             else:
                 # Create new user
                 user = User(
                     email=email,
-                    google_id=google_id,
+                    google_id=uid,
                     name=name,
-                    profile_picture=picture,
                     is_google_user=True
                 )
                 db.session.add(user)
                 db.session.commit()
                 
-                logging.info(f"New Google user created: {email}")
+                logging.info(f"New Firebase user created: {email}")
             
             # Log the user in
             login_user(user)
             return jsonify({'success': True, 'message': 'Login successful'})
             
-        except ValueError as e:
-            logging.error(f"Google token verification failed: {e}")
-            return jsonify({'success': False, 'message': 'Invalid Google token'})
+        except Exception as e:
+            logging.error(f"Firebase token verification failed: {e}")
+            return jsonify({'success': False, 'message': 'Invalid Firebase token'})
             
     except Exception as e:
-        logging.error(f"Google authentication error: {e}")
+        logging.error(f"Firebase authentication error: {e}")
         return jsonify({'success': False, 'message': 'Authentication failed. Please try again.'})
