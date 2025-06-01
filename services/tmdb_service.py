@@ -5,13 +5,20 @@ from typing import List, Dict, Optional
 
 class TMDBService:
     def __init__(self):
-        self.api_key = os.getenv('TMDB_API_KEY', 'a9d132baf4b93a6b0bce679304676cb0')
+        self.api_key = os.getenv('TMDB_API_KEY', 'f67d0a6797c96e2cb8c37f1e261fa84c')
         self.base_url = 'https://api.themoviedb.org/3'
         self.image_base_url = 'https://image.tmdb.org/t/p/w500'
     
     def _make_request(self, endpoint: str, params: dict = None) -> Optional[dict]:
         """Make a request to TMDB API"""
         try:
+            if not self.api_key:
+                # Refresh API key from environment
+                self.api_key = os.getenv('TMDB_API_KEY')
+                if not self.api_key:
+                    logging.error("TMDB_API_KEY not available")
+                    return None
+            
             if params is None:
                 params = {}
             params['api_key'] = self.api_key
