@@ -107,3 +107,30 @@ class MoodHistory(db.Model):
             'recommendation_type': self.recommendation_type,
             'timestamp': self.timestamp.isoformat()
         }
+
+class MovieReview(db.Model):
+    __tablename__ = 'movie_reviews'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    movie_id = db.Column(db.Integer, nullable=False)
+    movie_title = db.Column(db.String(255), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)  # 1-5 stars
+    review_text = db.Column(db.Text)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationship
+    user = db.relationship('User', backref=db.backref('reviews', lazy=True))
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'username': self.user.username,
+            'user_profile_picture': self.user.profile_picture,
+            'movie_id': self.movie_id,
+            'movie_title': self.movie_title,
+            'rating': self.rating,
+            'review_text': self.review_text,
+            'timestamp': self.timestamp.isoformat()
+        }

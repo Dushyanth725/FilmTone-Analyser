@@ -9,7 +9,7 @@ import uuid
 from PIL import Image
 
 from app import app, db
-from models import User, LikedMovie, WatchlistItem, MoodHistory
+from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
 # Simple authentication without external services
@@ -759,10 +759,113 @@ def get_movie_details(movie_id):
         movie_details['is_liked'] = is_liked
         movie_details['is_in_watchlist'] = is_in_watchlist
         
+        # Get reviews for this movie
+        reviews = MovieReview.query.filter_by(movie_id=movie_id).order_by(MovieReview.timestamp.desc()).all()
+        movie_details['reviews'] = [review.to_dict() for review in reviews]
+        
+        # Calculate average rating
+        if reviews:
+            avg_rating = sum(review.rating for review in reviews) / len(reviews)
+            movie_details['average_rating'] = round(avg_rating, 1)
+            movie_details['total_reviews'] = len(reviews)
+        else:
+            movie_details['average_rating'] = 0
+            movie_details['total_reviews'] = 0
+            
+        # Check if current user has reviewed this movie
+        user_review = MovieReview.query.filter_by(movie_id=movie_id, user_id=current_user.id).first()
+        movie_details['user_review'] = user_review.to_dict() if user_review else None
+        
         return jsonify(movie_details)
         
     except Exception as e:
         logging.error(f"Get movie details error: {e}")
+        return jsonify({'error': 'An error occurred'}), 500
+
+@app.route('/api/submit_review', methods=['POST'])
+@login_required
+def submit_review():
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        movie_title = data.get('movie_title')
+        rating = data.get('rating')
+        review_text = data.get('review_text', '').strip()
+        
+        if not all([movie_id, movie_title, rating]):
+            return jsonify({'error': 'Movie ID, title, and rating are required'}), 400
+        
+        if not isinstance(rating, int) or rating < 1 or rating > 5:
+            return jsonify({'error': 'Rating must be between 1 and 5 stars'}), 400
+        
+        # Check if user already reviewed this movie
+        existing_review = MovieReview.query.filter_by(
+            movie_id=movie_id,
+            user_id=current_user.id
+        ).first()
+        
+        if existing_review:
+            # Update existing review
+            existing_review.rating = rating
+            existing_review.review_text = review_text
+            existing_review.timestamp = datetime.utcnow()
+            action = 'updated'
+        else:
+            # Create new review
+            new_review = MovieReview(
+                user_id=current_user.id,
+                movie_id=movie_id,
+                movie_title=movie_title,
+                rating=rating,
+                review_text=review_text
+            )
+            db.session.add(new_review)
+            action = 'submitted'
+        
+        db.session.commit()
+        return jsonify({'message': f'Review {action} successfully!', 'action': action}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Submit review error: {e}")
+        return jsonify({'error': 'An error occurred while submitting review'}), 500
+
+@app.route('/api/delete_review', methods=['POST'])
+@login_required
+def delete_review():
+    try:
+        data = request.get_json()
+        movie_id = data.get('movie_id')
+        
+        if not movie_id:
+            return jsonify({'error': 'Movie ID is required'}), 400
+        
+        review = MovieReview.query.filter_by(
+            movie_id=movie_id,
+            user_id=current_user.id
+        ).first()
+        
+        if not review:
+            return jsonify({'error': 'Review not found'}), 404
+        
+        db.session.delete(review)
+        db.session.commit()
+        
+        return jsonify({'message': 'Review deleted successfully!'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Delete review error: {e}")
+        return jsonify({'error': 'An error occurred while deleting review'}), 500
+
+@app.route('/api/user_reviews/<int:user_id>')
+@login_required
+def get_user_reviews(user_id):
+    try:
+        reviews = MovieReview.query.filter_by(user_id=user_id).order_by(MovieReview.timestamp.desc()).all()
+        return jsonify([review.to_dict() for review in reviews])
+    except Exception as e:
+        logging.error(f"Get user reviews error: {e}")
         return jsonify({'error': 'An error occurred'}), 500
 
 @app.route('/profile')
