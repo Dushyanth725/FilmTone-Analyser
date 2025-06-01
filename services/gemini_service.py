@@ -1,6 +1,7 @@
 import os
 import logging
-from typing import Dict, Optional
+import re
+from typing import Dict, Optional, List
 
 class GeminiService:
     def __init__(self):
@@ -167,3 +168,77 @@ class GeminiService:
             "suggestions": [query.strip()],
             "search_type": search_type
         }
+    
+    def get_movie_recommendations(self, movie_data: Dict) -> List[str]:
+        """Get Gemini-powered movie recommendations in clean title format"""
+        try:
+            if not self.model:
+                return self._fallback_movie_recommendations(movie_data)
+            
+            # Extract movie information
+            title = movie_data.get('title', '')
+            overview = movie_data.get('overview', '')
+            genres = [genre.get('name', '') for genre in movie_data.get('genres', [])]
+            keywords = movie_data.get('keywords', {}).get('keywords', [])
+            keyword_names = [kw.get('name', '') for kw in keywords] if keywords else []
+            tagline = movie_data.get('tagline', '')
+            
+            # Create the Gemini prompt
+            prompt = f"""You are a movie mood expert. Based on the following movie:
+
+🎬 Title: {title}
+🧠 Overview: {overview}
+🎭 Keywords: {', '.join(keyword_names[:10])}
+🎬 Genres: {', '.join(genres)}
+🏷️ Tagline: {tagline}
+
+Recommend 10 movies that match the *vibe, mood, or emotional tone*.
+⚠️ Return ONLY movie titles as a list. No explanation. No numbers. No additional text.
+Each title on a new line."""
+
+            response = self.model.generate_content(prompt)
+            
+            if response and response.text:
+                # Parse the response to extract clean movie titles
+                lines = response.text.strip().split('\n')
+                clean_titles = []
+                
+                for line in lines:
+                    # Clean up the line - remove numbers, bullets, extra spaces
+                    cleaned = line.strip()
+                    # Remove common prefixes like "1.", "•", "-", etc.
+                    cleaned = re.sub(r'^[\d\.\-\•\*\s]+', '', cleaned)
+                    cleaned = cleaned.strip()
+                    
+                    if cleaned and len(cleaned) > 2:  # Valid movie title
+                        clean_titles.append(cleaned)
+                
+                return clean_titles[:10]  # Return max 10 titles
+            
+            return self._fallback_movie_recommendations(movie_data)
+            
+        except Exception as e:
+            logging.error(f"Gemini movie recommendation error: {e}")
+            return self._fallback_movie_recommendations(movie_data)
+    
+    def _fallback_movie_recommendations(self, movie_data: Dict) -> List[str]:
+        """Fallback recommendations based on genres when Gemini is not available"""
+        genres = [genre.get('name', '') for genre in movie_data.get('genres', [])]
+        
+        # Genre-based fallback recommendations
+        genre_recommendations = {
+            'Action': ['Mad Max: Fury Road', 'John Wick', 'The Matrix', 'Die Hard', 'Mission: Impossible'],
+            'Drama': ['The Shawshank Redemption', 'Forrest Gump', 'The Godfather', 'Schindler\'s List', 'Good Will Hunting'],
+            'Comedy': ['The Grand Budapest Hotel', 'Superbad', 'Anchorman', 'The Hangover', 'Groundhog Day'],
+            'Horror': ['The Conjuring', 'Hereditary', 'Get Out', 'A Quiet Place', 'The Babadook'],
+            'Science Fiction': ['Blade Runner 2049', 'Interstellar', 'The Matrix', 'Arrival', 'Ex Machina'],
+            'Thriller': ['Gone Girl', 'Se7en', 'The Dark Knight', 'Zodiac', 'Prisoners'],
+            'Romance': ['The Notebook', 'Eternal Sunshine of the Spotless Mind', 'Casablanca', 'La La Land', 'Her']
+        }
+        
+        recommendations = []
+        for genre in genres[:2]:  # Use first 2 genres
+            if genre in genre_recommendations:
+                recommendations.extend(genre_recommendations[genre][:5])
+        
+        return list(set(recommendations))[:10]  # Remove duplicates and limit to 10
