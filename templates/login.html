@@ -8,36 +8,14 @@
         <div class="auth-header">
             <h1 class="comic-title">ROLLIT</h1>
             <p class="auth-subtitle">The Mood-Based Movie Engine</p>
-            <p class="auth-description">Sign in with your verified Gmail account</p>
+            <p class="auth-description">Sign in to your ROLLIT account</p>
         </div>
         
-        <!-- Firebase Google Sign-In Button -->
-        <div class="google-signin-container">
-            <button onclick="signInWithGoogle()" class="firebase-google-btn">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
-                    <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
-                    <path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
-                    <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
-                </svg>
-                Sign in with Google
-            </button>
-        </div>
-        
-        <!-- Email verification status -->
-        <div id="verification-status" style="display: none;">
-            <p class="verification-message">Verification email sent! Please check your inbox and verify your email before continuing.</p>
-        </div>
-        
-        <div class="auth-divider">
-            <span>or</span>
-        </div>
-        
-        <!-- Traditional Login Form (for existing users) -->
-        <form method="POST" class="auth-form" style="display: none;" id="traditionalLogin">
+        <!-- Login Form -->
+        <form method="POST" class="auth-form">
             <div class="form-group">
-                <label for="email" class="form-label">Email</label>
-                <input type="email" class="form-control comic-input" id="email" name="email" required>
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control comic-input" id="username" name="username" required>
             </div>
             
             <div class="form-group">
@@ -47,15 +25,13 @@
             
             <button type="submit" class="btn comic-btn-secondary w-100">
                 <i class="fas fa-sign-in-alt me-2"></i>
-                Log In with Email
+                Log In
             </button>
         </form>
         
         <div class="auth-footer">
-            <button type="button" class="btn-link" onclick="toggleTraditionalLogin()">
-                Use email/password instead
-            </button>
-            <p class="mt-3">New to ROLLIT? Sign in with Google to get started!</p>
+            <a href="{{ url_for('forgot_password') }}" class="btn-link">Forgot your password?</a>
+            <p class="mt-3">New to ROLLIT? <a href="{{ url_for('signup') }}" class="btn-link">Create an account</a></p>
         </div>
     </div>
 </div>
@@ -86,35 +62,6 @@
     margin-bottom: 2rem;
 }
 
-.google-signin-container {
-    display: flex;
-    justify-content: center;
-    margin: 2rem 0;
-}
-
-.auth-divider {
-    margin: 2rem 0;
-    position: relative;
-    text-align: center;
-}
-
-.auth-divider::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background-color: var(--border-color);
-}
-
-.auth-divider span {
-    background-color: var(--bg-secondary);
-    color: var(--text-secondary);
-    padding: 0 1rem;
-    font-size: 0.9rem;
-}
-
 .btn-link {
     background: none;
     border: none;
@@ -127,159 +74,5 @@
 .btn-link:hover {
     color: var(--accent-orange);
 }
-
-.firebase-google-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    background: white;
-    color: #333;
-    border: 1px solid #dadce0;
-    border-radius: 4px;
-    padding: 0.75rem 1.5rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    width: 280px;
-}
-
-.firebase-google-btn:hover {
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    background: #f8f9fa;
-}
-
-.verification-message {
-    color: var(--accent-yellow);
-    background: var(--bg-tertiary);
-    padding: 1rem;
-    border-radius: 4px;
-    margin: 1rem 0;
-    font-size: 0.9rem;
-}
 </style>
-
-<!-- Firebase SDK v9 -->
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js';
-
-// Firebase configuration - you'll need to provide these values
-const firebaseConfig = {
-    apiKey: "{{ firebase_api_key }}",
-    authDomain: "{{ firebase_auth_domain }}",
-    projectId: "{{ firebase_project_id }}",
-    storageBucket: "{{ firebase_storage_bucket }}",
-    messagingSenderId: "{{ firebase_messaging_sender_id }}",
-    appId: "{{ firebase_app_id }}"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
-// Make functions globally available
-window.signInWithGoogle = signInWithGoogle;
-
-function signInWithGoogle() {
-    const provider = new GoogleAuthProvider();
-    
-    // Only allow Gmail accounts
-    provider.setCustomParameters({
-        'hd': 'gmail.com'
-    });
-
-    signInWithPopup(auth, provider)
-        .then((result) => {
-            const user = result.user;
-            
-            // Check if it's a Gmail account
-            if (!user.email.endsWith('@gmail.com')) {
-                alert('Only Gmail accounts are allowed.');
-                auth.signOut();
-                return;
-            }
-
-            if (user.emailVerified) {
-                // User is verified, send to backend
-                sendUserToBackend(user);
-            } else {
-                // Send verification email
-                sendEmailVerification(user).then(() => {
-                    document.getElementById('verification-status').style.display = 'block';
-                    document.querySelector('.google-signin-container').style.display = 'none';
-                    
-                    // Check verification status periodically
-                    checkVerificationStatus(user);
-                }).catch((error) => {
-                    console.error('Error sending verification email:', error);
-                    alert('Error sending verification email. Please try again.');
-                });
-            }
-        })
-        .catch((error) => {
-            console.error('Error:', error);
-            alert('Login failed: ' + error.message);
-        });
-}
-
-function checkVerificationStatus(user) {
-    const interval = setInterval(() => {
-        user.reload().then(() => {
-            if (user.emailVerified) {
-                clearInterval(interval);
-                document.getElementById('verification-status').style.display = 'none';
-                sendUserToBackend(user);
-            }
-        });
-    }, 3000); // Check every 3 seconds
-}
-
-function sendUserToBackend(user) {
-    // Get Firebase ID token
-    user.getIdToken().then((idToken) => {
-        fetch('/auth/firebase', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                uid: user.uid,
-                name: user.displayName,
-                email: user.email,
-                idToken: idToken
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                window.location.href = '/home';
-            } else {
-                alert('Authentication failed: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Authentication failed. Please try again.');
-        });
-    });
-}
-
-function toggleTraditionalLogin() {
-    const form = document.getElementById('traditionalLogin');
-    const googleContainer = document.querySelector('.google-signin-container');
-    const divider = document.querySelector('.auth-divider');
-    
-    if (form.style.display === 'none') {
-        form.style.display = 'block';
-        googleContainer.style.display = 'none';
-        divider.style.display = 'none';
-    } else {
-        form.style.display = 'none';
-        googleContainer.style.display = 'block';
-        divider.style.display = 'block';
-    }
-}
-</script>
 {% endblock %}

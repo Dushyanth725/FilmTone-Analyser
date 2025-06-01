@@ -8,12 +8,13 @@ class User(UserMixin, db.Model):
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
-    email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256), nullable=True)  # Optional for Google users
-    google_id = db.Column(db.String(100), unique=True, nullable=True)  # Google OAuth ID
-    name = db.Column(db.String(100), nullable=True)  # User's name from Google
-    profile_picture = db.Column(db.String(255), nullable=True)  # Google profile picture
-    is_google_user = db.Column(db.Boolean, default=False)  # Track if user signed up via Google
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    phone_number = db.Column(db.String(20), unique=True, nullable=False)
+    postal_code = db.Column(db.String(10), nullable=False)
+    is_phone_verified = db.Column(db.Boolean, default=False)
+    otp_code = db.Column(db.String(6), nullable=True)
+    otp_expires_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships

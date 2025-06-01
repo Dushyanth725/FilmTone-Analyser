@@ -9,6 +9,7 @@ from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
+from services.sms_service import SMSService
 
 # Initialize Flask-Login
 login_manager = LoginManager()
@@ -36,32 +37,27 @@ def login():
         return redirect(url_for('home'))
     
     if request.method == 'POST':
-        email = request.form.get('email')
+        username = request.form.get('username')
         password = request.form.get('password')
         
-        if not email or not password:
+        if not username or not password:
             flash('Please fill in all fields.', 'error')
             return render_template('login.html')
         
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter_by(username=username).first()
         
         if user and user.check_password(password):
+            if not user.is_phone_verified:
+                flash('Please verify your phone number first.', 'error')
+                return redirect(url_for('signup'))
+            
             login_user(user)
             next_page = request.args.get('next')
             return redirect(next_page or url_for('home'))
         else:
-            flash('Invalid email or password.', 'error')
+            flash('Invalid username or password.', 'error')
     
-    # Pass Firebase configuration to template
-    firebase_config = {
-        'firebase_api_key': os.environ.get('GOOGLE_API_KEY', ''),
-        'firebase_auth_domain': os.environ.get('FIREBASE_AUTH_DOMAIN', ''),
-        'firebase_project_id': os.environ.get('FIREBASE_PROJECT_ID', ''),
-        'firebase_storage_bucket': os.environ.get('FIREBASE_STORAGE_BUCKET', ''),
-        'firebase_messaging_sender_id': os.environ.get('FIREBASE_MESSAGING_SENDER_ID', ''),
-        'firebase_app_id': os.environ.get('FIREBASE_APP_ID', '')
-    }
-    return render_template('login.html', **firebase_config)
+    return render_template('login.html')
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
