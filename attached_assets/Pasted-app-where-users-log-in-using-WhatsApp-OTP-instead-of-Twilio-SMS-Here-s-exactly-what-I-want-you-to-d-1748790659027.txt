@@ -1,0 +1,132 @@
+app where users log in using WhatsApp OTP instead of Twilio SMS.
+Here’s exactly what I want you to do in my codebase:
+
+
+---
+
+1. 🔥 Delete all Twilio login logic
+
+Remove all backend code (Python, Node.js, etc.) related to Twilio OTP.
+
+Remove any Twilio API calls, tokens, and phone number settings.
+
+Delete any frontend HTML elements related to Twilio login like:
+
+"Send SMS"
+
+Twilio-based OTP input
+
+Any Twilio-specific messages or buttons
+
+
+
+
+---
+
+2. 🔐 WhatsApp OTP Login System (using WhatsApp Cloud API)
+
+➤ Signup:
+
+Ask the user for:
+
+Full name
+
+Email
+
+Phone number (with country code or postal code)
+
+
+Save the phone number securely linked to the user’s account.
+
+
+➤ Login (if user remembers their password):
+
+Ask the user to enter their phone number (with country code).
+
+Check this number against the one saved during signup.
+
+✅ If it matches, proceed to generate a 6-digit OTP and send it via WhatsApp using the Cloud API.
+
+
+
+---
+
+3. 📤 Sending the OTP via WhatsApp Cloud API:
+
+Use this API endpoint: https://graph.facebook.com/v18.0/<your-phone-number-id>/messages
+
+Pass Authorization: Bearer <your-token> in headers.
+
+Use a pre-approved template like this:
+
+{
+  "messaging_product": "whatsapp",
+  "to": "<user's phone>",
+  "type": "template",
+  "template": {
+    "name": "otp_login",
+    "language": { "code": "en_US" },
+    "components": [{
+      "type": "body",
+      "parameters": [{ "type": "text", "text": "<generated_otp>" }]
+    }]
+  }
+}
+
+
+➤ After sending:
+
+Ask the user to input the OTP received via WhatsApp.
+
+Validate it against the one stored in the backend (use a short expiry time like 5 minutes).
+
+If valid, log the user in and redirect them to the homepage.
+
+
+
+---
+
+4. ⚠ Important notes:
+
+Store user phone numbers during signup only if they include a country code/postal code.
+
+Only allow WhatsApp OTP to be sent to the number already registered by the user.
+
+Make sure to handle WhatsApp message errors properly (e.g., if the number is not registered on WhatsApp).
+
+Set up retry limits to avoid abuse (e.g., 3 OTP tries max).
+
+
+
+---
+
+5. ⚡ Technologies:
+
+Use Python (Flask) or Node.js for backend
+
+HTML/CSS/JavaScript for frontend
+
+You can assume the WhatsApp Cloud API is already set up with:
+
+A business number
+
+Meta App with permissions
+
+Valid API access token
+
+Approved message template called otp_login
+
+
+
+
+---
+
+Let me know if you'd like to add:
+
+Auto OTP expiry cleanup
+
+Rate limiting
+
+Logging or analytics on OTP success/failures
+
+Fallback login using email
