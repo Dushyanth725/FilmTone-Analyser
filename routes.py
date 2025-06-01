@@ -9,7 +9,7 @@ from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
-from services.whatsapp_service import WhatsAppService
+# Simple authentication without external services
 
 # Initialize Flask-Login
 login_manager = LoginManager()
@@ -59,8 +59,9 @@ def login():
     
     return render_template('login.html')
 
-# Initialize WhatsApp service
-whatsapp_service = WhatsAppService()
+# Initialize services
+tmdb_service = TMDBService()
+gemini_service = GeminiService()
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -68,15 +69,11 @@ def signup():
         return redirect(url_for('home'))
     
     if request.method == 'POST':
-        full_name = request.form.get('full_name')
-        email = request.form.get('email')
-        phone_number = request.form.get('phone_number')
-        postal_code = request.form.get('postal_code')
         username = request.form.get('username')
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
         
-        if not all([full_name, email, phone_number, postal_code, username, password, confirm_password]):
+        if not all([username, password, confirm_password]):
             flash('Please fill in all fields.', 'error')
             return render_template('signup.html')
         
@@ -88,37 +85,21 @@ def signup():
             flash('Password must be at least 6 characters long.', 'error')
             return render_template('signup.html')
         
-        # Check for existing users
-        existing_email = User.query.filter_by(email=email).first()
-        existing_phone = User.query.filter_by(phone_number=phone_number).first()
-        existing_username = User.query.filter_by(username=username).first()
-        
-        if existing_email:
-            flash('Email already registered. Please use a different email.', 'error')
-            return render_template('signup.html')
-        
-        if existing_phone:
-            flash('Phone number already registered. Please use a different phone number.', 'error')
-            return render_template('signup.html')
-            
-        if existing_username:
+        # Check for existing username
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user:
             flash('Username already taken. Please choose a different username.', 'error')
             return render_template('signup.html')
         
         try:
-            new_user = User(
-                full_name=full_name,
-                email=email,
-                phone_number=phone_number,
-                postal_code=postal_code,
-                username=username
-            )
+            new_user = User(username=username)
             new_user.set_password(password)
             db.session.add(new_user)
             db.session.commit()
             
-            flash('Account created successfully! Please verify your phone number to complete registration.', 'success')
-            return redirect(url_for('verify_phone', user_id=new_user.id))
+            login_user(new_user)
+            flash('Account created successfully!', 'success')
+            return redirect(url_for('home'))
         except Exception as e:
             db.session.rollback()
             logging.error(f"Signup error: {e}")
@@ -126,101 +107,36 @@ def signup():
     
     return render_template('signup.html')
 
-# WhatsApp OTP Authentication Routes
-@app.route('/verify-phone/<int:user_id>')
-def verify_phone(user_id):
-    """Phone verification page"""
-    user = User.query.get_or_404(user_id)
-    return render_template('verify_phone.html', user=user)
-
-@app.route('/auth/send-whatsapp-otp', methods=['POST'])
-def send_whatsapp_otp():
-    """Send OTP via WhatsApp for phone verification"""
-    data = request.get_json()
-    user_id = data.get('user_id')
-    
-    if not user_id:
-        return jsonify({'success': False, 'message': 'User ID required'})
-    
-    user = User.query.get(user_id)
-    if not user:
-        return jsonify({'success': False, 'message': 'User not found'})
-    
-    # Check OTP attempt limits (max 3 attempts)
-    if user.otp_attempts >= 3:
-        return jsonify({'success': False, 'message': 'Maximum OTP attempts exceeded. Please try again later.'})
-    
-    # Generate OTP
-    otp_code = whatsapp_service.generate_otp()
-    
-    # Store OTP in database
-    user.otp_code = otp_code
-    user.otp_expires_at = whatsapp_service.get_otp_expiry_time()
-    user.otp_attempts += 1
-    db.session.commit()
-    
-    # Send OTP via WhatsApp
-    if whatsapp_service.send_otp(user.phone_number, otp_code):
-        return jsonify({'success': True, 'message': 'OTP sent to your WhatsApp successfully'})
-    else:
-        return jsonify({'success': False, 'message': 'Failed to send OTP via WhatsApp. Please check your phone number.'})
-
-@app.route('/auth/verify-whatsapp-otp', methods=['POST'])
-def verify_whatsapp_otp():
-    """Verify WhatsApp OTP for phone verification"""
-    data = request.get_json()
-    user_id = data.get('user_id')
-    otp_code = data.get('otp_code')
-    
-    if not user_id or not otp_code:
-        return jsonify({'success': False, 'message': 'User ID and OTP required'})
-    
-    user = User.query.get(user_id)
-    if not user:
-        return jsonify({'success': False, 'message': 'User not found'})
-    
-    if not user.otp_code or user.otp_code != otp_code:
-        return jsonify({'success': False, 'message': 'Invalid OTP'})
-    
-    # Check if OTP expired
-    if not whatsapp_service.is_otp_valid(user.otp_expires_at):
-        return jsonify({'success': False, 'message': 'OTP expired'})
-    
-    # Mark user as verified and clear OTP data
-    user.is_phone_verified = True
-    user.otp_code = None
-    user.otp_expires_at = None
-    user.otp_attempts = 0
-    db.session.commit()
-    
-    # Log the user in
-    login_user(user)
-    return jsonify({'success': True, 'message': 'Phone verified successfully', 'redirect': url_for('home')})
+# Simple forgot password functionality
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
-    """Forgot password page and handler"""
+    """Simple forgot password - just ask for username and new password"""
     if request.method == 'POST':
         username = request.form.get('username')
         new_password = request.form.get('new_password')
-        reset_token = request.form.get('reset_token')
+        confirm_password = request.form.get('confirm_password')
         
-        if username and new_password and reset_token:
-            # Reset password
-            reset_data = session.get('password_reset')
-            if (reset_data and 
-                reset_data['username'] == username and 
-                reset_data['token'] == reset_token):
-                
-                user = User.query.filter_by(username=username).first()
-                if user:
-                    user.set_password(new_password)
-                    db.session.commit()
-                    session.pop('password_reset', None)
-                    flash('Password reset successfully. Please log in.', 'success')
-                    return redirect(url_for('login'))
-            
-            flash('Invalid reset request.', 'error')
+        if not all([username, new_password, confirm_password]):
+            flash('Please fill in all fields.', 'error')
+            return render_template('forgot_password.html')
+        
+        if new_password != confirm_password:
+            flash('Passwords do not match.', 'error')
+            return render_template('forgot_password.html')
+        
+        if len(new_password) < 6:
+            flash('Password must be at least 6 characters long.', 'error')
+            return render_template('forgot_password.html')
+        
+        user = User.query.filter_by(username=username).first()
+        if user:
+            user.set_password(new_password)
+            db.session.commit()
+            flash('Password updated successfully! Please log in with your new password.', 'success')
+            return redirect(url_for('login'))
+        else:
+            flash('Username not found.', 'error')
     
     return render_template('forgot_password.html')
 

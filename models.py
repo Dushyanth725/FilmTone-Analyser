@@ -9,15 +9,7 @@ class User(UserMixin, db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    full_name = db.Column(db.String(120), nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    phone_number = db.Column(db.String(20), unique=True, nullable=False)
-    postal_code = db.Column(db.String(10), nullable=False)
-    is_phone_verified = db.Column(db.Boolean, default=False)
-    otp_code = db.Column(db.String(6), nullable=True)
-    otp_expires_at = db.Column(db.DateTime, nullable=True)
-    otp_attempts = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
