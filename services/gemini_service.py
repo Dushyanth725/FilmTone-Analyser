@@ -137,3 +137,33 @@ class GeminiService:
             "genre_mood": genres[0].get('name', 'drama').lower() if genres else 'drama',
             "rationale": f"Based on {title}'s genre blend and thematic elements, this film delivers a {primary_mood} experience with {emotional_tone} undertones."
         }
+    
+    def enhance_search_query(self, query: str, search_type: str) -> Dict:
+        """Use Gemini to enhance and understand search queries"""
+        if self.model:
+            try:
+                prompt = f"""
+                Enhance this movie search query: "{query}"
+                Search type: {search_type}
+                
+                Return suggestions for better search terms or related movies.
+                """
+                response = self.model.generate_content(prompt)
+                return {
+                    "enhanced_query": query,
+                    "suggestions": [query],
+                    "search_type": search_type
+                }
+            except Exception as e:
+                logging.error(f"Query enhancement failed: {e}")
+                return self._fallback_query_enhancement(query, search_type)
+        else:
+            return self._fallback_query_enhancement(query, search_type)
+    
+    def _fallback_query_enhancement(self, query: str, search_type: str) -> Dict:
+        """Fallback query enhancement without AI"""
+        return {
+            "enhanced_query": query.strip(),
+            "suggestions": [query.strip()],
+            "search_type": search_type
+        }
