@@ -1051,12 +1051,16 @@ def api_submit_review():
         if len(review_text) < 5:
             return jsonify({'error': 'Review must be at least 5 characters long'}), 400
         
-        # Get movie details to store movie title
-        tmdb_service = TMDBService()
-        movie_details = tmdb_service.get_movie_details(movie_id)
-        
-        if not movie_details:
-            return jsonify({'error': 'Movie not found'}), 404
+        # We'll get the movie title from TMDB, but won't require it to fail
+        movie_title = "Unknown Movie"
+        try:
+            tmdb_service = TMDBService()
+            movie_details = tmdb_service.get_movie_details(movie_id)
+            if movie_details and 'title' in movie_details:
+                movie_title = movie_details['title']
+        except Exception as e:
+            logging.warning(f"Could not fetch movie title: {e}")
+            # Continue with unknown title rather than failing
         
         # Check if user already reviewed this movie
         existing_review = MovieReview.query.filter_by(
@@ -1074,7 +1078,7 @@ def api_submit_review():
             new_review = MovieReview(
                 user_id=current_user.id,
                 movie_id=movie_id,
-                movie_title=movie_details['title'],
+                movie_title=movie_title,
                 rating=rating,
                 review_text=review_text
             )
@@ -1091,5 +1095,43 @@ def api_submit_review():
         logging.error(f"Error submitting review: {e}")
         db.session.rollback()
         return jsonify({'error': 'Failed to submit review'}), 500
+
+# User Profile Viewing Routes
+@app.route('/user/<username>')
+@login_required
+def view_user_profile(username):
+    """View another user's public profile"""
+    try:
+        user = User.query.filter_by(username=username).first()
+        if not user:
+            flash('User not found', 'error')
+            return redirect(url_for('home'))
+        
+        # Get user's reviews
+        reviews = MovieReview.query.filter_by(user_id=user.id).order_by(MovieReview.timestamp.desc()).limit(10).all()
+        
+        # Get user's liked movies
+        liked_movies = LikedMovie.query.filter_by(user_id=user.id).order_by(LikedMovie.timestamp.desc()).limit(20).all()
+        
+        # Calculate stats
+        total_reviews = MovieReview.query.filter_by(user_id=user.id).count()
+        total_likes = LikedMovie.query.filter_by(user_id=user.id).count()
+        
+        # Calculate average rating
+        avg_rating_result = db.session.query(db.func.avg(MovieReview.rating)).filter_by(user_id=user.id).scalar()
+        avg_rating = round(avg_rating_result, 1) if avg_rating_result else 0.0
+        
+        return render_template('user_profile.html', 
+                             profile_user=user,
+                             reviews=reviews,
+                             liked_movies=liked_movies,
+                             total_reviews=total_reviews,
+                             total_likes=total_likes,
+                             avg_rating=avg_rating)
+        
+    except Exception as e:
+        logging.error(f"Error viewing user profile: {e}")
+        flash('Error loading user profile', 'error')
+        return redirect(url_for('home'))
 
 

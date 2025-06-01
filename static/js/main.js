@@ -440,8 +440,8 @@ function generateStarRating(rating, interactive = false) {
     for (let i = 1; i <= 5; i++) {
         const filled = i <= rating;
         const starClass = filled ? 'fas fa-star' : 'far fa-star';
-        const clickHandler = interactive ? `onclick="setRating(${i}, event)"` : '';
-        stars += `<i class="${starClass} star" data-rating="${i}" ${clickHandler}></i>`;
+        const textClass = filled ? 'text-warning' : 'text-secondary';
+        stars += `<i class="${starClass} star ${textClass}" data-rating="${i}"></i>`;
     }
     return stars;
 }
@@ -518,8 +518,8 @@ async function loadMovieReviews(movieId) {
                             <span class="text-secondary ms-2">${new Date(review.timestamp).toLocaleDateString()}</span>
                         </div>
                     </div>
-                    <button class="btn btn-sm btn-outline-info" onclick="connectWithUser('${review.username}')">
-                        <i class="fas fa-user-plus"></i> Connect
+                    <button class="btn btn-sm btn-outline-info" onclick="viewUserProfile('${review.username}')">
+                        <i class="fas fa-user"></i> View Profile
                     </button>
                 </div>
                 <p class="review-text text-light mb-0">${review.review_text || 'No review text provided.'}</p>
@@ -591,10 +591,8 @@ async function submitReview(movieId) {
     }
 }
 
-function connectWithUser(username) {
-    showToast(`Connection request sent to ${username}!`, 'info');
-    // Here you could implement actual user connection functionality
-    // For now, just show a notification
+function viewUserProfile(username) {
+    window.location.href = `/user/${username}`;
 }
 
 // Export functions for use in other scripts
@@ -605,4 +603,4 @@ window.removeFromWatchlist = removeFromWatchlist;
 window.toggleLike = toggleLike;
 window.toggleWatchlist = toggleWatchlist;
 window.submitReview = submitReview;
-window.connectWithUser = connectWithUser;
+window.viewUserProfile = viewUserProfile;
