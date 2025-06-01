@@ -336,29 +336,31 @@ def home():
 def newly_released():
     region = request.args.get('region', 'All')
     try:
-        movies = tmdb_service.get_newly_released_movies(region)
+        movies_data = tmdb_service.get_newly_released_movies(region)
         
-        # Available film industries with "All" as default
+        # Available film industries with enhanced options
         industries = [
             'All',
             'Hollywood',
             'Bollywood', 
             'Kollywood',
             'Tollywood',
-            'Mollywood'
+            'Mollywood',
+            'Korean',
+            'Japanese'
         ]
         
         return render_template('newly_released.html', 
-                             movies=movies,
+                             movies_data=movies_data,
                              selected_region=region,
                              industries=industries)
     except Exception as e:
         logging.error(f"Newly released page error: {e}")
         flash('An error occurred while loading newly released movies.', 'error')
         return render_template('newly_released.html', 
-                             movies=[],
+                             movies_data={'movies': [], 'region_name': region, 'month': '', 'total_count': 0},
                              selected_region=region,
-                             industries=['All', 'Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood'])
+                             industries=['All', 'Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood', 'Korean', 'Japanese'])
 
 @app.route('/recommend')
 @login_required
@@ -553,6 +555,11 @@ def _generate_match_reason(movie, mood_analysis):
     
     import random
     return random.choice(reasons)
+
+@app.route('/search')
+@login_required
+def search():
+    return render_template('search.html')
 
 @app.route('/watchlist')
 @login_required

@@ -1,0 +1,124 @@
+We’re gonna fetch every movie released this month, sorted by date (not popularity), for a selected region — and Gemini will enhance that big list with smart insights like vibe, relevance, and uniqueness.
+
+🔥 SUPER DETAILED PROMPT (Updated Version):
+prompt
+Copy
+Edit
+You are an AI assistant helping build a movie app. Implement the “Newly Released” page by doing the following:
+
+✅ 1. Use Python (Flask) or JavaScript (Node.js) to:
+- Import the current year and month using `datetime`
+- Format the current month’s start and end dates (e.g., 2025-06-01 to 2025-06-30)
+
+✅ 2. Let the user select a region:
+- Add a dropdown with country/industry options:
+  - Hollywood (US)
+  - Kollywood (IN - Tamil)
+  - Bollywood (IN - Hindi)
+  - Tollywood (IN - Telugu)
+  - Korean (KR)
+  - Japanese (JP)
+
+✅ 3. Use the TMDB Discover API:
+- Endpoint: `https://api.themoviedb.org/3/discover/movie`
+- Parameters:
+  - `primary_release_date.gte` = first day of current month
+  - `primary_release_date.lte` = last day of current month
+  - `region` = user-selected region
+  - `with_original_language` = match language (e.g., ta, te, hi, en, ko, ja)
+  - `sort_by=primary_release_date.desc` (to show latest movies first)
+  - `page=1...N` (use loop to get all pages if needed)
+
+✅ 4. Use `datetime` and `calendar` to generate dynamic dates:
+```python
+from datetime import datetime
+from calendar import monthrange
+
+now = datetime.now()
+start_date = now.replace(day=1).strftime('%Y-%m-%d')
+end_day = monthrange(now.year, now.month)[1]
+end_date = now.replace(day=end_day).strftime('%Y-%m-%d')
+✅ 5. Python API Call Example:
+
+python
+Copy
+Edit
+import requests
+
+def get_all_releases_this_month(region_code, language_code):
+    all_movies = []
+    page = 1
+    while True:
+        url = "https://api.themoviedb.org/3/discover/movie"
+        params = {
+            "api_key": "YOUR_TMDB_API_KEY",
+            "primary_release_date.gte": start_date,
+            "primary_release_date.lte": end_date,
+            "region": region_code,
+            "with_original_language": language_code,
+            "sort_by": "primary_release_date.desc",
+            "page": page
+        }
+        response = requests.get(url, params=params)
+        data = response.json()
+        all_movies.extend(data["results"])
+        if page >= data["total_pages"]:
+            break
+        page += 1
+    return all_movies
+✅ 6. Gemini AI Integration:
+After collecting all movies, send them to Gemini like this:
+
+prompt
+Copy
+Edit
+You are a movie recommender AI. Here's a list of all movies released in [REGION] during [MONTH]. Analyze and return:
+- Mood tag for each movie
+- Genre highlight
+- 1-liner description for each
+- Label standouts as “Critics’ Pick”, “Hidden Gem”, or “Fan Favorite”
+- If movies are few, suggest past gems with similar vibes
+✅ 7. Frontend UI Should Display:
+
+All movies released this month (scrollable)
+
+Use "Release Date" instead of popularity to order
+
+Show: Poster | Title | Release Date | Language | Mood Tag (from Gemini) | Highlight Label
+
+Add Gemini badge or emoji for standout picks
+
+✅ 8. Section Title:
+
+html
+Copy
+Edit
+<h1>📅 All Movies Released This Month in [Region Name]</h1>
+<p>Updated automatically. Sorted by newest first. Includes Gemini AI vibes & picks.</p>
+✅ 9. Bonus:
+
+Add a region summary: “This month, [X] new movies released in [LANGUAGE]. Genres in spotlight: Action, Drama, Mystery.”
+
+Monthly vibe summary by Gemini: “June feels bold, emotional, and action-packed in Kollywood!”
+
+✅ 10. Gemini fail-safe:
+If Gemini gets no standout or vibes:
+
+text
+Copy
+Edit
+This month is a quiet one… but hey, maybe it’s time for hidden gems. Let’s find you something offbeat.
+✅ Example TMDB API URL:
+bash
+Copy
+Edit
+https://api.themoviedb.org/3/discover/movie?api_key=YOUR_API_KEY&primary_release_date.gte=2025-06-01&primary_release_date.lte=2025-06-30&region=IN&sort_by=primary_release_date.desc&page=1
+⚡ Summary of What This Prompt Covers:
+Feature	Status ✅
+All movies of the month	✅
+Region/language filter	✅
+Sorted by release date	✅
+Gemini vibe + standout tagging	✅
+Auto refresh for each month	✅
+Full backend + frontend logic	✅
+Gemini fallback suggestions	✅
