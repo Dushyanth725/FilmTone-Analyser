@@ -1,0 +1,181 @@
+NEW GOAL:
+When user types a movie name:
+
+✅ Ask Gemini:
+
+“Give 20 movies like [user typed movie] from around the world — prioritize matching country (like Tamil Nadu) + vibe.”
+
+✅ Parse results → Get titles + country
+
+✅ Show:
+
+🎯 15 matches from same country (ex: Tamil Nadu or India)
+
+🌍 5 diverse international mood-matches (rare picks)
+
+🖼 Poster, Title, Mood Tags, Reason, Country (via TMDB)
+
+📦 FULL CODE INSTRUCTIONS FOR REPLIT AI
+Here’s what to feed directly into Replit AI — copy/paste this whole structure and tell Replit:
+🗣️ “Make my /recommend-detailed route follow this structure, using Gemini + TMDB.”
+
+✅ gemini_utils.py — Prompt Builder
+python
+Copy
+Edit
+def generate_prompt_country_aware(movie_name):
+    return f"""
+You are a world-class movie recommendation engine.
+
+A user searched: "{movie_name}"
+
+👉 Your task:
+- Give 20 movies similar in mood, story vibe, or emotional rhythm.
+- Prioritize the same country or region if available (like Tamil Nadu or India).
+- Add 3 rare mood-matching picks from other countries.
+- Each movie must include:
+  - Title
+  - 3 mood/style tags
+  - Country of origin
+  - Why it’s a match (brief reason)
+
+💡 Format your output like this:
+Title: <Movie Name>  
+Tags: <tag1, tag2, tag3>  
+Country: <Country>  
+Why: <short reason>  
+"""
+✅ gemini_utils.py — Fetch + Parse Results
+python
+Copy
+Edit
+def get_country_aware_recommendations(movie_name):
+    prompt = generate_prompt_country_aware(movie_name)
+    
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=" + GEMINI_API_KEY
+    headers = { "Content-Type": "application/json" }
+    body = {
+        "contents": [{ "parts": [{ "text": prompt }] }]
+    }
+
+    res = requests.post(url, headers=headers, json=body).json()
+    raw = res['candidates'][0]['content']['parts'][0]['text']
+
+    movies = []
+    entries = raw.strip().split("Title: ")
+    for chunk in entries[1:]:
+        lines = chunk.strip().split("\n")
+        title = lines[0].strip()
+        tags = lines[1].replace("Tags:", "").strip().split(", ")
+        country = lines[2].replace("Country:", "").strip()
+        reason = lines[3].replace("Why:", "").strip()
+        movies.append({
+            "title": title,
+            "tags": tags,
+            "country": country,
+            "reason": reason
+        })
+    return movies
+✅ tmdb_utils.py — Get Movie Posters via TMDB
+python
+Copy
+Edit
+def get_tmdb_movie_info(title):
+    tmdb_api_key = "YOUR_TMDB_API_KEY"
+    url = f"https://api.themoviedb.org/3/search/movie?query={title}&api_key={tmdb_api_key}"
+    res = requests.get(url).json()
+    results = res.get("results", [])
+    
+    if results:
+        movie = results[0]
+        return {
+            "title": movie["title"],
+            "poster": f"https://image.tmdb.org/t/p/w500{movie['poster_path']}" if movie.get("poster_path") else "",
+            "release_date": movie.get("release_date", ""),
+            "tmdb_id": movie.get("id", "")
+        }
+    return {}
+✅ recommend.py — Final Logic
+python
+Copy
+Edit
+from gemini_utils import get_country_aware_recommendations
+from tmdb_utils import get_tmdb_movie_info
+
+def build_detailed_country_recommendations(movie_name):
+    raw_recs = get_country_aware_recommendations(movie_name)
+    
+    same_country = []
+    international = []
+
+    for movie in raw_recs:
+        tmdb_data = get_tmdb_movie_info(movie["title"])
+        combined = {
+            "title": movie["title"],
+            "tags": movie["tags"],
+            "country": movie["country"],
+            "reason": movie["reason"],
+            "poster": tmdb_data.get("poster", "")
+        }
+
+        if movie["country"].lower() in ["india", "tamil nadu", "tamil"]:
+            same_country.append(combined)
+        else:
+            international.append(combined)
+
+    return {
+        "local": same_country[:15],
+        "global": international[:5]
+    }
+✅ main.py — API Endpoint
+python
+Copy
+Edit
+@app.route("/recommend-worldwide", methods=["GET"])
+def recommend_worldwide():
+    movie_name = request.args.get("movie")
+    if not movie_name:
+        return jsonify({"error": "Movie name required"}), 400
+
+    results = build_detailed_country_recommendations(movie_name)
+    return jsonify(results)
+✅ Example Output
+json
+Copy
+Edit
+{
+  "local": [
+    {
+      "title": "Super Deluxe",
+      "tags": ["dark comedy", "intense", "nonlinear"],
+      "country": "Tamil Nadu",
+      "reason": "Explores deep personal themes with chaotic narratives.",
+      "poster": "https://image.tmdb.org/t/p/w500/xyz.jpg"
+    },
+    ...
+  ],
+  "global": [
+    {
+      "title": "Parasite",
+      "tags": ["satire", "class divide", "suspense"],
+      "country": "South Korea",
+      "reason": "Shares narrative complexity and social commentary.",
+      "poster": "https://image.tmdb.org/t/p/w500/abc.jpg"
+    }
+  ]
+}
+✅ What to Say to Replit AI:
+"Update my /recommend-worldwide route to:
+
+Use Gemini to fetch 20 mood-matched movie recommendations.
+
+Prioritize country match like Tamil Nadu/India.
+
+Return 15 local + 5 rare international movies.
+
+Use TMDB API to show poster, title, vibe tags, reason, and country.
+
+Also, change the Gemini prompt to:
+'Give 20 movies like "[user's movie]" in this world — include country and mood.'
+
+Show results grouped as local and global. Use existing UI layout with this new structure."

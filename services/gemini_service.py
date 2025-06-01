@@ -1,11 +1,12 @@
 import os
 import logging
 import re
+import requests
 from typing import Dict, Optional, List
 
 class GeminiService:
     def __init__(self):
-        self.api_key = os.environ.get('GEMINI_API_KEY')
+        self.api_key = os.environ.get('GEMINI_API_KEY') or "AIzaSyB4bN8joLKNXnyTR5jBM9Z0uj4ep9-fcBI"
         self.model = None
         
         if self.api_key:
@@ -16,6 +17,7 @@ class GeminiService:
                 logging.info("Gemini service initialized successfully")
             except Exception as e:
                 logging.error(f"Failed to initialize Gemini service: {e}")
+                # Use direct API calls as fallback
                 self.model = None
         else:
             logging.info("Gemini API key not provided, using enhanced fallback analysis")
@@ -261,3 +263,97 @@ Focus on emotional tone and cinematic atmosphere rather than just genre matching
                 recommendations.extend(genre_recommendations[genre][:5])
         
         return list(set(recommendations))[:10]  # Remove duplicates and limit to 10
+    
+    def get_country_aware_recommendations(self, movie_name: str) -> Dict:
+        """Get country-aware movie recommendations using direct Gemini API"""
+        try:
+            # Use direct API call
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={self.api_key}"
+            
+            prompt = f"""
+You are a world-class movie recommendation engine.
+
+A user searched: "{movie_name}"
+
+Your task:
+- Give 20 movies similar in mood, story vibe, or emotional rhythm.
+- Prioritize the same country or region if available (like Tamil Nadu, India, Bollywood, etc.).
+- Add 5 rare mood-matching picks from other countries.
+- Each movie must include:
+  - Title
+  - 3 mood/style tags
+  - Country of origin
+  - Why it's a match (brief reason)
+
+Format your output like this:
+Title: <Movie Name>
+Tags: <tag1, tag2, tag3>
+Country: <Country>
+Why: <short reason>
+---
+"""
+            
+            headers = {"Content-Type": "application/json"}
+            body = {
+                "contents": [{"parts": [{"text": prompt}]}]
+            }
+            
+            response = requests.post(url, headers=headers, json=body, timeout=30)
+            response.raise_for_status()
+            
+            result = response.json()
+            raw_text = result['candidates'][0]['content']['parts'][0]['text']
+            
+            # Parse the structured response
+            movies = []
+            entries = raw_text.strip().split("---")
+            
+            for entry in entries:
+                if not entry.strip():
+                    continue
+                    
+                lines = [line.strip() for line in entry.strip().split('\n') if line.strip()]
+                movie_data = {}
+                
+                for line in lines:
+                    if line.startswith("Title:"):
+                        movie_data['title'] = line.replace("Title:", "").strip()
+                    elif line.startswith("Tags:"):
+                        tags_str = line.replace("Tags:", "").strip()
+                        movie_data['tags'] = [tag.strip() for tag in tags_str.split(",")]
+                    elif line.startswith("Country:"):
+                        movie_data['country'] = line.replace("Country:", "").strip()
+                    elif line.startswith("Why:"):
+                        movie_data['reason'] = line.replace("Why:", "").strip()
+                
+                if 'title' in movie_data and len(movie_data) >= 3:
+                    movies.append(movie_data)
+            
+            # Separate local and international movies
+            local_movies = []
+            international_movies = []
+            
+            for movie in movies:
+                country = movie.get('country', '').lower()
+                if any(term in country for term in ['india', 'tamil', 'bollywood', 'tollywood', 'kollywood']):
+                    local_movies.append(movie)
+                else:
+                    international_movies.append(movie)
+            
+            return {
+                'local': local_movies[:15],
+                'international': international_movies[:5],
+                'all_recommendations': movies[:20]
+            }
+            
+        except Exception as e:
+            logging.error(f"Country-aware Gemini recommendation error: {e}")
+            return self._fallback_country_recommendations(movie_name)
+    
+    def _fallback_country_recommendations(self, movie_name: str) -> Dict:
+        """Fallback country-aware recommendations"""
+        return {
+            'local': [],
+            'international': [],
+            'all_recommendations': []
+        }

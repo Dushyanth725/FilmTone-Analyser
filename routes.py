@@ -245,6 +245,60 @@ def search():
 def recommend():
     return render_template('recommend.html')
 
+@app.route('/api/recommend-worldwide', methods=['POST'])
+@login_required
+def api_recommend_worldwide():
+    try:
+        data = request.get_json()
+        movie_name = data.get('movie_name', '').strip()
+        
+        if not movie_name:
+            return jsonify({'error': 'Movie name is required'}), 400
+        
+        # Get country-aware recommendations from Gemini
+        gemini_results = gemini_service.get_country_aware_recommendations(movie_name)
+        
+        # Get full movie details with posters from TMDB for each recommendation
+        local_movies_with_details = []
+        international_movies_with_details = []
+        
+        # Process local movies
+        for movie in gemini_results.get('local', []):
+            tmdb_results = tmdb_service.search_movies(movie['title'])
+            if tmdb_results:
+                movie_details = tmdb_results[0]
+                movie_details.update({
+                    'tags': movie.get('tags', []),
+                    'country': movie.get('country', ''),
+                    'match_reason': movie.get('reason', ''),
+                    'recommendation_type': 'Local Match'
+                })
+                local_movies_with_details.append(movie_details)
+        
+        # Process international movies
+        for movie in gemini_results.get('international', []):
+            tmdb_results = tmdb_service.search_movies(movie['title'])
+            if tmdb_results:
+                movie_details = tmdb_results[0]
+                movie_details.update({
+                    'tags': movie.get('tags', []),
+                    'country': movie.get('country', ''),
+                    'match_reason': movie.get('reason', ''),
+                    'recommendation_type': 'International Match'
+                })
+                international_movies_with_details.append(movie_details)
+        
+        return jsonify({
+            'movie_searched': movie_name,
+            'local': local_movies_with_details[:15],
+            'international': international_movies_with_details[:5],
+            'total_found': len(local_movies_with_details) + len(international_movies_with_details)
+        })
+        
+    except Exception as e:
+        logging.error(f"Worldwide recommendation API error: {e}")
+        return jsonify({'error': 'An error occurred while generating recommendations'}), 500
+
 @app.route('/api/recommend', methods=['POST'])
 @login_required
 def api_recommend():
