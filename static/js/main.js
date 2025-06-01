@@ -296,10 +296,40 @@ async function removeFromWatchlist(movieId) {
 }
 
 async function toggleWatchlist(movieId) {
-    if (currentMovieData && currentMovieData.is_in_watchlist) {
-        await removeFromWatchlist(movieId);
-    } else {
-        await addToWatchlist(movieId);
+    try {
+        const response = await fetch('/api/add_to_watchlist', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ movie_id: movieId })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            if (data.action === 'added') {
+                showToast('Movie added to watchlist!', 'success');
+            } else {
+                showToast('Movie removed from watchlist!', 'info');
+            }
+            
+            // Update UI if we're showing this movie's details
+            if (currentMovieData && currentMovieData.id === movieId) {
+                currentMovieData.is_in_watchlist = data.action === 'added';
+                updateMovieButtons();
+            }
+            
+            // Refresh the page if we're on the watchlist page
+            if (window.location.pathname === '/watchlist') {
+                location.reload();
+            }
+        } else {
+            showToast(data.error || 'Failed to update watchlist', 'error');
+        }
+    } catch (error) {
+        console.error('Error toggling watchlist:', error);
+        showToast('Network error. Please try again.', 'error');
     }
 }
 

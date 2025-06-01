@@ -397,7 +397,10 @@ def like_movie():
         ).first()
         
         if existing_like:
-            return jsonify({'message': 'Movie already liked'}), 200
+            # Unlike the movie
+            db.session.delete(existing_like)
+            db.session.commit()
+            return jsonify({'message': 'Movie unliked', 'action': 'unliked'}), 200
         
         # Get movie details from TMDB
         movie_details = tmdb_service.get_movie_details(movie_id)
@@ -419,7 +422,7 @@ def like_movie():
         db.session.add(liked_movie)
         db.session.commit()
         
-        return jsonify({'message': 'Movie liked successfully'}), 200
+        return jsonify({'message': 'Movie liked successfully', 'action': 'liked'}), 200
         
     except Exception as e:
         db.session.rollback()
@@ -443,7 +446,10 @@ def add_to_watchlist():
         ).first()
         
         if existing_item:
-            return jsonify({'message': 'Movie already in watchlist'}), 200
+            # Remove from watchlist
+            db.session.delete(existing_item)
+            db.session.commit()
+            return jsonify({'message': 'Movie removed from watchlist', 'action': 'removed'}), 200
         
         # Get movie details from TMDB
         movie_details = tmdb_service.get_movie_details(movie_id)
@@ -465,7 +471,7 @@ def add_to_watchlist():
         db.session.add(watchlist_item)
         db.session.commit()
         
-        return jsonify({'message': 'Movie added to watchlist successfully'}), 200
+        return jsonify({'message': 'Movie added to watchlist successfully', 'action': 'added'}), 200
         
     except Exception as e:
         db.session.rollback()
