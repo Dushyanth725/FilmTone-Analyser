@@ -1,0 +1,175 @@
+Let users sign in with Google only if it's a real Gmail.
+
+Automatically send email verification.
+
+Store verified user’s name, Gmail, and UID into your SQL DB.
+
+Block access until they verify ✅
+
+🧠 TECH USED:
+We’ll do this using:
+
+Google Firebase Auth (with email verification)
+
+Python + Flask (or Replit backend)
+
+SQL database (SQLite/MySQL/PostgreSQL — you choose)
+
+✅ STEP-BY-STEP (with real working code)
+⚙️ Step 1: Firebase Setup
+1. Go to Firebase Console
+Create a project (if not already)
+
+Go to Authentication > Sign-in method
+
+Enable Google sign-in
+
+Also enable Email/Password if you want manual signup later
+
+2. Set up Web App
+Click “Web” app (</>)
+
+Add Firebase SDK config
+
+html
+Copy
+Edit
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "YOUR_KEY",
+    authDomain: "yourapp.firebaseapp.com",
+    projectId: "yourapp",
+    storageBucket: "yourapp.appspot.com",
+    messagingSenderId: "SENDER_ID",
+    appId: "APP_ID"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+</script>
+💡 Step 2: Sign In and Send Verification Email
+html
+Copy
+Edit
+<button onclick="signInWithGoogle()">Sign in with Google</button>
+
+<script>
+  function signInWithGoogle() {
+    const provider = new firebase.auth.GoogleAuthProvider();
+
+    firebase.auth()
+      .signInWithPopup(provider)
+      .then((result) => {
+        const user = result.user;
+
+        if (user.emailVerified) {
+          // Already verified, send to app
+          window.location.href = "/dashboard";
+        } else {
+          user.sendEmailVerification().then(() => {
+            alert("Verification email sent to " + user.email + ". Please verify before continuing.");
+            firebase.auth().signOut(); // Log them out till verified
+          });
+        }
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+        alert("Login failed. Check console.");
+      });
+  }
+</script>
+✅ This ensures that even real Google accounts must verify email before continuing.
+
+🗃️ Step 3: Store Verified Users in SQL
+In your Flask backend (app.py), add this:
+
+python
+Copy
+Edit
+from flask import Flask, request, jsonify
+import sqlite3
+
+app = Flask(__name__)
+
+# Initialize DB
+def init_db():
+    conn = sqlite3.connect("users.db")
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            uid TEXT PRIMARY KEY,
+            name TEXT,
+            email TEXT
+        )
+    ''')
+    conn.close()
+
+@app.route("/add-user", methods=["POST"])
+def add_user():
+    data = request.json
+    uid = data["uid"]
+    name = data["name"]
+    email = data["email"]
+
+    conn = sqlite3.connect("users.db")
+    cur = conn.cursor()
+    cur.execute("INSERT OR IGNORE INTO users (uid, name, email) VALUES (?, ?, ?)", (uid, name, email))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"status": "success"})
+
+if __name__ == "__main__":
+    init_db()
+    app.run(debug=True)
+🔁 Step 4: Call This from Frontend After Verification
+javascript
+Copy
+Edit
+// Only call if user.emailVerified === true
+fetch("/add-user", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    uid: user.uid,
+    name: user.displayName,
+    email: user.email
+  })
+}).then(res => res.json()).then(data => {
+  console.log("User added:", data);
+  window.location.href = "/dashboard";
+});
+✅ Result:
+Users must verify Gmail.
+
+You store only legit accounts in SQL.
+
+App only allows access after verified.
+
+Gmail ID must exist, or Google won’t let them sign in.
+
+You block fakes. Clean. Safe. 👮‍♂️
+
+🧪 Need to Test This?
+If you're using Replit:
+
+Enable Web hosting
+
+Use your Replit app URL as redirect URI in Firebase
+
+Deploy Flask backend alongside frontend
+
+🚀 Ready-to-Paste Prompt (for Gemini, ChatGPT, Replit AI etc):
+text
+Copy
+Edit
+Create a Firebase-based user login system where:
+- Only valid Gmail users can sign in using Google Sign-In
+- Automatically send email verification to new users
+- Block unverified users from accessing the app
+- After verification, store user's UID, name, and Gmail into an SQL database using a Python Flask backend
+- Frontend should alert the user if verification is pending, and redirect them only after verification is complete
