@@ -8,9 +8,36 @@
         <div class="auth-header">
             <h1 class="comic-title">ROLLIT</h1>
             <p class="auth-subtitle">The Mood-Based Movie Engine</p>
+            <p class="auth-description">Sign in with your verified Gmail account</p>
         </div>
         
-        <form method="POST" class="auth-form">
+        <!-- Google Sign-In Button -->
+        <div class="google-signin-container">
+            <div id="g_id_onload"
+                 data-client_id="{{ google_client_id }}"
+                 data-context="signin"
+                 data-ux_mode="popup"
+                 data-callback="handleGoogleLogin"
+                 data-auto_prompt="false">
+            </div>
+
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-size="large"
+                 data-theme="outline"
+                 data-text="sign_in_with"
+                 data-shape="rectangular"
+                 data-logo_alignment="left"
+                 data-width="280">
+            </div>
+        </div>
+        
+        <div class="auth-divider">
+            <span>or</span>
+        </div>
+        
+        <!-- Traditional Login Form (for existing users) -->
+        <form method="POST" class="auth-form" style="display: none;" id="traditionalLogin">
             <div class="form-group">
                 <label for="email" class="form-label">Email</label>
                 <input type="email" class="form-control comic-input" id="email" name="email" required>
@@ -21,15 +48,131 @@
                 <input type="password" class="form-control comic-input" id="password" name="password" required>
             </div>
             
-            <button type="submit" class="btn comic-btn-primary w-100">
+            <button type="submit" class="btn comic-btn-secondary w-100">
                 <i class="fas fa-sign-in-alt me-2"></i>
-                Log In
+                Log In with Email
             </button>
         </form>
         
         <div class="auth-footer">
-            <p>Don't have an account? <a href="{{ url_for('signup') }}" class="comic-link">Sign up here</a></p>
+            <button type="button" class="btn-link" onclick="toggleTraditionalLogin()">
+                Use email/password instead
+            </button>
+            <p class="mt-3">New to ROLLIT? Sign in with Google to get started!</p>
         </div>
     </div>
 </div>
+
+<style>
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-tertiary) 100%);
+}
+
+.auth-card {
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 3rem;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.auth-description {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+}
+
+.google-signin-container {
+    display: flex;
+    justify-content: center;
+    margin: 2rem 0;
+}
+
+.auth-divider {
+    margin: 2rem 0;
+    position: relative;
+    text-align: center;
+}
+
+.auth-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--border-color);
+}
+
+.auth-divider span {
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    padding: 0 1rem;
+    font-size: 0.9rem;
+}
+
+.btn-link {
+    background: none;
+    border: none;
+    color: var(--accent-yellow);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.btn-link:hover {
+    color: var(--accent-orange);
+}
+</style>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+function handleGoogleLogin(response) {
+    // Send Google credential to backend for verification
+    fetch('/auth/google', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            credential: response.credential
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = '/home';
+        } else {
+            alert('Login failed: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Login failed. Please try again.');
+    });
+}
+
+function toggleTraditionalLogin() {
+    const form = document.getElementById('traditionalLogin');
+    const googleContainer = document.querySelector('.google-signin-container');
+    const divider = document.querySelector('.auth-divider');
+    
+    if (form.style.display === 'none') {
+        form.style.display = 'block';
+        googleContainer.style.display = 'none';
+        divider.style.display = 'none';
+    } else {
+        form.style.display = 'none';
+        googleContainer.style.display = 'block';
+        divider.style.display = 'block';
+    }
+}
+</script>
 {% endblock %}

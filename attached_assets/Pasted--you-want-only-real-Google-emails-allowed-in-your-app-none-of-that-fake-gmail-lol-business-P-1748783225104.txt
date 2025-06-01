@@ -1,0 +1,155 @@
+ you want only real Google emails allowed in your app — none of that “fake@gmail.lol” business 😤. Plus, you want to verify it’s a real Gmail account, then store it in your SQL database to track liked and watchlist movies. Let’s build this like a pro, step by step.
+
+✅ WHAT YOU NEED:
+Email verification – Check if the Gmail address actually exists (i.e., is a real Google account).
+
+Block fake or misspelled Gmail domains like gmial.com, gmal.com, etc.
+
+Once verified, store user info in SQL.
+
+Later, you can retrieve their liked movies and watchlist using their Gmail as the key.
+
+🚫 The Problem:
+Gmail doesn’t offer a public API to check if an email exists.
+
+But we can use a smart workaround using SMTP validation or a Google OAuth sign-in, which ensures the Gmail is real because it must be verified by Google.
+
+🧠 Recommended Approach: Use Google Sign-In (OAuth)
+This is 100% accurate. If the user signs in with Google, you know it’s a real Gmail. No fake allowed.
+
+🔐 Step 1: Google Sign-In (Client Side – HTML + JS)
+html
+Copy
+Edit
+<!-- Add to your HTML file -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<div id="g_id_onload"
+     data-client_id="YOUR_GOOGLE_CLIENT_ID"
+     data-context="signin"
+     data-callback="handleGoogleLogin"
+     data-auto_prompt="false">
+</div>
+
+<div class="g_id_signin"
+     data-type="standard"
+     data-size="large"
+     data-theme="outline"
+     data-text="sign_in_with"
+     data-shape="rectangular"
+     data-logo_alignment="left">
+</div>
+
+<script>
+function handleGoogleLogin(response) {
+    // Get ID token from response
+    const credential = response.credential;
+
+    // Decode token to extract email
+    const payload = JSON.parse(atob(credential.split('.')[1]));
+    const gmail = payload.email;
+
+    // Send to backend (Python/Flask) for database storage
+    fetch('/verify_gmail', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: gmail })
+    }).then(res => res.json()).then(data => {
+        console.log('Login successful:', data);
+        // Redirect or show homepage
+    });
+}
+</script>
+⚠️ Replace YOUR_GOOGLE_CLIENT_ID with your real one from Google Cloud Console.
+
+🔒 Step 2: Python Backend (Flask + SQL)
+✅ Verify + Save Gmail to SQL
+python
+Copy
+Edit
+from flask import Flask, request, jsonify
+import sqlite3
+
+app = Flask(__name__)
+
+# DB INIT (You should run this once to setup the table)
+def init_db():
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE,
+            liked_movies TEXT DEFAULT '',
+            watchlist TEXT DEFAULT ''
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+# Run init on server start
+init_db()
+
+@app.route('/verify_gmail', methods=['POST'])
+def verify_gmail():
+    data = request.get_json()
+    gmail = data.get('email')
+
+    # Store in SQL database (if not already exists)
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM users WHERE email = ?", (gmail,))
+    existing = cursor.fetchone()
+
+    if existing:
+        message = "User already exists."
+    else:
+        cursor.execute("INSERT INTO users (email) VALUES (?)", (gmail,))
+        conn.commit()
+        message = "New user saved."
+
+    conn.close()
+    return jsonify({"status": "success", "message": message})
+🧪 Want to Check Manually Without Google Sign-In?
+If you still want a “prompt-based” trick to detect invalid emails before signup (like gmal.com or gmail.cm), here’s a clever validator:
+
+✨ Bonus: Email Pattern Check (Client-side JS)
+javascript
+Copy
+Edit
+function isValidGmail(email) {
+    const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+    return gmailRegex.test(email.trim());
+}
+You can use this in your signup form before showing the Google button or submitting anything.
+
+🧠 Gemini API Prompt (Optional for Suggestions via Gmail)
+If you're using Gemini to generate recommendations per user, here's your prompt:
+
+plaintext
+Copy
+Edit
+You are a movie recommendation engine.
+
+A user has signed in using their verified Gmail account: `vishwa01@gmail.com`.
+
+Retrieve this user’s liked movies and watchlist from the database, then:
+1. Analyze their emotional, genre, country, and storytelling preferences.
+2. Return 6–8 recommended movies they haven't watched.
+3. Use match %, mood tags, and a short “vibe reason” to explain each choice.
+
+Respond only in JSON format as:
+[
+  {
+    "title": "Movie",
+    "match_score": "94%",
+    "mood_tags": ["nostalgic", "realistic", "uplifting"],
+    "vibe_reason": "Carries the same redemptive journey as 'The Pursuit of Happyness'"
+  },
+  ...
+]
+🔚 Final Thoughts:
+✅ Verified Gmail using Google login = no fake emails ever
+✅ Stored in SQL = easy access to likes/watchlist
+✅ Ready to recommend using Gemini or your logic

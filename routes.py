@@ -51,7 +51,9 @@ def login():
         else:
             flash('Invalid email or password.', 'error')
     
-    return render_template('login.html')
+    # Pass Google Client ID to template
+    google_client_id = os.environ.get('GOOGLE_CLIENT_ID', '')
+    return render_template('login.html', google_client_id=google_client_id)
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -636,3 +638,74 @@ def profile():
 @login_required  
 def settings():
     return render_template('settings.html')
+
+@app.route('/auth/google', methods=['POST'])
+def google_auth():
+    """Handle Google OAuth authentication"""
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as google_requests
+        
+        data = request.get_json()
+        credential = data.get('credential')
+        
+        if not credential:
+            return jsonify({'success': False, 'message': 'No credential provided'})
+        
+        # Verify the Google ID token
+        google_client_id = os.environ.get('GOOGLE_CLIENT_ID')
+        if not google_client_id:
+            return jsonify({'success': False, 'message': 'Google authentication not configured'})
+        
+        try:
+            # Verify the token
+            idinfo = id_token.verify_oauth2_token(
+                credential, google_requests.Request(), google_client_id
+            )
+            
+            # Extract user information
+            google_id = idinfo['sub']
+            email = idinfo['email']
+            name = idinfo.get('name', '')
+            picture = idinfo.get('picture', '')
+            
+            # Verify it's a Gmail account
+            if not email.endswith('@gmail.com'):
+                return jsonify({'success': False, 'message': 'Only Gmail accounts are allowed'})
+            
+            # Check if user exists
+            user = User.query.filter_by(email=email).first()
+            
+            if user:
+                # Update Google information if needed
+                if not user.google_id:
+                    user.google_id = google_id
+                    user.is_google_user = True
+                    user.name = name
+                    user.profile_picture = picture
+                    db.session.commit()
+            else:
+                # Create new user
+                user = User(
+                    email=email,
+                    google_id=google_id,
+                    name=name,
+                    profile_picture=picture,
+                    is_google_user=True
+                )
+                db.session.add(user)
+                db.session.commit()
+                
+                logging.info(f"New Google user created: {email}")
+            
+            # Log the user in
+            login_user(user)
+            return jsonify({'success': True, 'message': 'Login successful'})
+            
+        except ValueError as e:
+            logging.error(f"Google token verification failed: {e}")
+            return jsonify({'success': False, 'message': 'Invalid Google token'})
+            
+    except Exception as e:
+        logging.error(f"Google authentication error: {e}")
+        return jsonify({'success': False, 'message': 'Authentication failed. Please try again.'})

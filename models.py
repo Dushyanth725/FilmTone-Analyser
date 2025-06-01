@@ -9,7 +9,11 @@ class User(UserMixin, db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=True)  # Optional for Google users
+    google_id = db.Column(db.String(100), unique=True, nullable=True)  # Google OAuth ID
+    name = db.Column(db.String(100), nullable=True)  # User's name from Google
+    profile_picture = db.Column(db.String(255), nullable=True)  # Google profile picture
+    is_google_user = db.Column(db.Boolean, default=False)  # Track if user signed up via Google
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
