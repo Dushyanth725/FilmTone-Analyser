@@ -70,6 +70,81 @@
 
     <!-- Movie Sections -->
     <div class="movie-sections">
+        <!-- Just Dropped for You -->
+        {% if just_dropped and (just_dropped.fresh_releases or just_dropped.rare_finds) %}
+        <section class="movie-section just-dropped-section">
+            <h3 class="section-title">
+                <i class="fas fa-gift me-2" style="color: #ffd700;"></i>
+                🎁 Just Dropped for You
+            </h3>
+            <p class="section-subtitle">Fresh releases & rare finds — straight to your screen</p>
+            
+            {% if just_dropped.fresh_releases %}
+            <h4 class="subsection-title">Fresh Releases</h4>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in just_dropped.fresh_releases %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="category-badge fresh-release">{{ movie.category }}</div>
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ movie.vote_average|round(1) if movie.vote_average else 'N/A' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if just_dropped.rare_finds %}
+            <h4 class="subsection-title">Hidden Gems</h4>
+            <div class="movie-row">
+                <div class="movie-scroll">
+                    {% for movie in just_dropped.rare_finds %}
+                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
+                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
+                             alt="{{ movie.title }}" loading="lazy">
+                        <div class="category-badge hidden-gem">{{ movie.category }}</div>
+                        <div class="poster-overlay">
+                            <div class="poster-actions">
+                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="poster-info">
+                                <p class="poster-title">{{ movie.title }}</p>
+                                <div class="poster-rating">
+                                    <i class="fas fa-star"></i>
+                                    {{ movie.vote_average|round(1) if movie.vote_average else 'N/A' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
         <!-- Recommended For You -->
         {% if recommended_movies %}
         <section class="movie-section">

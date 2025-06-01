@@ -1,0 +1,67 @@
+NEW IDEA: “🎁 Just Dropped for You” — A Dynamic Section
+Instead of search, show this section on the homepage:
+
+🧱 Section Name:
+🎁 Just Dropped for You
+Subtitle: Handpicked releases & underrated gems you might’ve missed
+
+🧠 How It Works:
+Shows newly released movies/TV shows (from TMDB)
+
+Mix in hidden gems from any year (but match user's taste)
+
+Personalize based on:
+
+Their liked genres
+
+Their country (Tamil Nadu? Prioritize Tamil releases!)
+
+Their age (use age filter to hide sensitive stuff)
+
+Feels fresh and mysterious, not generic
+
+✅ Layout Design:
+jsx
+Copy
+Edit
+<section className="px-4 py-2">
+  <h2 className="text-xl font-bold text-yellow-500">🎁 Just Dropped for You</h2>
+  <p className="text-white text-sm mb-3">Fresh releases & rare finds — straight to your screen</p>
+  <div className="flex overflow-x-scroll gap-4">
+    {movies.map((movie) => (
+      <MovieCard key={movie.id} data={movie} />
+    ))}
+  </div>
+</section>
+⚙️ Backend Logic:
+Step-by-step logic for Replit AI:
+python
+Copy
+Edit
+def get_just_dropped_movies(user_id):
+    user = db.collection("users").document(user_id).get().to_dict()
+    age = user.get("age")
+    country = user.get("country", "India")
+    liked_genres = user.get("liked_genres", [])
+
+    # 1. Get new releases
+    new_releases = tmdb.get_new_releases(region=country)
+
+    # 2. Get hidden gems (popular but under-rated, matching liked genres)
+    hidden_gems = tmdb.search_discover(
+        sort_by="vote_average.asc",
+        genres=liked_genres,
+        vote_count_gte=50,
+        region=country
+    )
+
+    # 3. Combine and filter by age
+    all_movies = new_releases + hidden_gems
+    return filter_content_for_age(all_movies, age >= 18)
+🤖 Gemini Prompt:
+To make it smarter:
+
+“Give 5 underrated or newly released movies based on the user’s preferred genres, age, and country. Include rare gems or movies that recently dropped in theaters or OTT platforms. Return the result in JSON with title, genre, tags, country, and why it's special.”
+
+🏁 What to tell Replit AI:
+“Remove the search bar and add a new homepage section called ‘Just Dropped for You’. This should fetch new releases from TMDB for the user’s country, and also include hidden gem movies matching their liked genres. Use the user’s age to filter sensitive content. Layout should be horizontal scroll with a small heading and subtitle. Keep it clean and bold, like Netflix or Prime style.”

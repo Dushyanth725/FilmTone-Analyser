@@ -175,9 +175,31 @@ def home():
                 if len(unique_recommendations) >= 15:
                     break
         
+        # Get "Just Dropped for You" content
+        user_preferences = {
+            'country': 'US',
+            'liked_genres': [],
+            'is_adult': True
+        }
+        
+        # Extract preferred genres from liked movies
+        if liked_movies:
+            genre_counts = {}
+            for movie in liked_movies:
+                if movie.get('genre_ids'):
+                    for genre_id in movie['genre_ids']:
+                        genre_counts[genre_id] = genre_counts.get(genre_id, 0) + 1
+            
+            # Get top 3 most liked genres
+            user_preferences['liked_genres'] = sorted(genre_counts.keys(), 
+                                                    key=genre_counts.get, reverse=True)[:3]
+        
+        just_dropped = tmdb_service.get_just_dropped_movies(user_preferences)
+        
         return render_template('home.html',
                              trending_movies=trending_movies,
                              recommended_movies=unique_recommendations,
+                             just_dropped=just_dropped,
                              liked_movies=liked_movies,
                              watchlist=watchlist)
     except Exception as e:

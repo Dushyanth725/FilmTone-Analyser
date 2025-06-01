@@ -291,6 +291,88 @@ class TMDBService:
         
         return recommendations_with_details
     
+    def get_just_dropped_movies(self, user_preferences: Dict = None) -> Dict:
+        """Get personalized 'Just Dropped' movies - new releases and hidden gems"""
+        try:
+            # Default preferences if none provided
+            if not user_preferences:
+                user_preferences = {
+                    'country': 'US',
+                    'liked_genres': [],
+                    'is_adult': True
+                }
+            
+            country = user_preferences.get('country', 'US')
+            liked_genres = user_preferences.get('liked_genres', [])
+            is_adult = user_preferences.get('is_adult', True)
+            
+            # Get new releases
+            new_releases = self._make_request('movie/now_playing', {
+                'region': country,
+                'include_adult': is_adult
+            })
+            
+            # Get upcoming releases
+            upcoming = self._make_request('movie/upcoming', {
+                'region': country,
+                'include_adult': is_adult
+            })
+            
+            # Get hidden gems using discover with specific criteria
+            hidden_gems_params = {
+                'sort_by': 'vote_average.desc',
+                'vote_count.gte': 100,
+                'vote_average.gte': 7.0,
+                'include_adult': is_adult,
+                'primary_release_date.gte': '2020-01-01'  # Last 4 years
+            }
+            
+            # Add genre filter if user has preferences
+            if liked_genres:
+                hidden_gems_params['with_genres'] = ','.join(map(str, liked_genres[:3]))
+            
+            hidden_gems = self._make_request('discover/movie', hidden_gems_params)
+            
+            # Process and combine results
+            fresh_releases = []
+            rare_finds = []
+            
+            # Process new releases
+            if new_releases and 'results' in new_releases:
+                for movie in new_releases['results'][:8]:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                        movie['category'] = 'Fresh Release'
+                        fresh_releases.append(movie)
+            
+            # Process upcoming
+            if upcoming and 'results' in upcoming:
+                for movie in upcoming['results'][:4]:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                        movie['category'] = 'Coming Soon'
+                        fresh_releases.append(movie)
+            
+            # Process hidden gems
+            if hidden_gems and 'results' in hidden_gems:
+                for movie in hidden_gems['results'][:8]:
+                    # Filter out movies that are too popular (avoid mainstream)
+                    if (movie.get('vote_count', 0) < 5000 and 
+                        movie.get('vote_average', 0) >= 7.0 and
+                        movie.get('poster_path')):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                        movie['category'] = 'Hidden Gem'
+                        rare_finds.append(movie)
+            
+            return {
+                'fresh_releases': fresh_releases[:10],
+                'rare_finds': rare_finds[:8]
+            }
+            
+        except Exception as e:
+            logging.error(f"Error getting just dropped movies: {e}")
+            return {'fresh_releases': [], 'rare_finds': []}
+    
     def get_genre_list(self) -> Dict:
         """Get the list of movie genres"""
         try:
