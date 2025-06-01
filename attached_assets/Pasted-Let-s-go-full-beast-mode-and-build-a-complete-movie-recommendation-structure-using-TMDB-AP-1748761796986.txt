@@ -1,0 +1,153 @@
+Let’s go full beast mode 🧠🔥 and build a complete movie recommendation structure using:
+
+📡 TMDB API – to get movie details
+
+🧠 Gemini API – to generate mood-based related movie titles
+
+⚙️ Clean backend logic – ready to copy into Replit AI
+
+✅ Output style – “People also liked…” just like Google
+
+🧩 Final Goal
+User searches a movie → we fetch details → send to Gemini → get related movies → show only titles (or posters) in UI.
+
+📁 File Structure Overview (For Replit)
+bash
+Copy
+Edit
+/recommend
+│
+├── recommend.py         ← Core logic (fetch + Gemini)
+├── tmdb_utils.py        ← TMDB helpers
+├── gemini_utils.py      ← Gemini helpers
+├── main.py              ← Flask or FastAPI endpoint
+🔐 Requirements
+bash
+Copy
+Edit
+pip install requests flask
+📄 tmdb_utils.py
+python
+Copy
+Edit
+import requests
+
+TMDB_API_KEY = "your_tmdb_api_key"
+
+def get_movie_details(movie_name):
+    search_url = f"https://api.themoviedb.org/3/search/movie?query={movie_name}&api_key={TMDB_API_KEY}"
+    search_res = requests.get(search_url).json()
+
+    if not search_res['results']:
+        return None
+    
+    movie = search_res['results'][0]
+    movie_id = movie['id']
+
+    details_url = f"https://api.themoviedb.org/3/movie/{movie_id}?api_key={TMDB_API_KEY}&append_to_response=keywords"
+    details_res = requests.get(details_url).json()
+
+    return {
+        "title": details_res.get("title"),
+        "overview": details_res.get("overview"),
+        "genres": [g["name"] for g in details_res.get("genres", [])],
+        "keywords": [k["name"] for k in details_res.get("keywords", {}).get("keywords", [])]
+    }
+📄 gemini_utils.py
+python
+Copy
+Edit
+import requests
+
+GEMINI_API_KEY = "your_gemini_api_key"
+
+def generate_prompt(data):
+    return f"""
+You are a movie mood expert. Based on the following movie:
+
+🎬 Title: {data['title']}
+🧠 Overview: {data['overview']}
+🎭 Keywords: {", ".join(data['keywords'])}
+🎬 Genres: {", ".join(data['genres'])}
+
+Suggest 10 movies that match the same vibe, mood, or storytelling style.
+
+⚠️ Only return movie titles, no numbers, no extra text.
+"""
+
+def get_recommendations_from_gemini(prompt):
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=" + GEMINI_API_KEY
+    headers = { "Content-Type": "application/json" }
+    body = {
+        "contents": [{ "parts": [{ "text": prompt }] }]
+    }
+    res = requests.post(url, headers=headers, json=body).json()
+    
+    text = res['candidates'][0]['content']['parts'][0]['text']
+    
+    # Clean and return title list
+    return [line.strip("•-0123456789. ") for line in text.strip().split("\n") if line.strip()]
+📄 recommend.py
+python
+Copy
+Edit
+from tmdb_utils import get_movie_details
+from gemini_utils import generate_prompt, get_recommendations_from_gemini
+
+def recommend_movies(movie_name):
+    movie_data = get_movie_details(movie_name)
+    if not movie_data:
+        return ["Movie not found"]
+
+    prompt = generate_prompt(movie_data)
+    recommendations = get_recommendations_from_gemini(prompt)
+    return recommendations
+📄 main.py (Flask API to plug into frontend)
+python
+Copy
+Edit
+from flask import Flask, request, jsonify
+from recommend import recommend_movies
+
+app = Flask(__name__)
+
+@app.route("/recommend", methods=["GET"])
+def recommend_route():
+    movie_name = request.args.get("movie")
+    if not movie_name:
+        return jsonify({"error": "Movie name is required"}), 400
+
+    results = recommend_movies(movie_name)
+    return jsonify({"recommendations": results})
+
+if __name__ == "__main__":
+    app.run(debug=True)
+✅ Sample Output (Frontend Gets This)
+json
+Copy
+Edit
+{
+  "recommendations": [
+    "Interstellar",
+    "Tenet",
+    "The Prestige",
+    "Source Code",
+    "Coherence",
+    "Arrival",
+    "Shutter Island",
+    "Predestination",
+    "Edge of Tomorrow",
+    "Looper"
+  ]
+}
+🪄 Want Posters Too?
+After getting titles from Gemini, call TMDB /search/movie?query=TITLE for each to get poster paths. I’ll show that next if needed.
+
+⚡ Ready to Plug Into Your App
+Just use the /recommend?movie=Inception endpoint and show the results under:
+
+"People also liked..."
+🟡 Interstellar
+🟡 Tenet
+🟡 Shutter Island
+...

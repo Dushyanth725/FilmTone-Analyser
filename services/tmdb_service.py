@@ -261,6 +261,36 @@ class TMDBService:
             logging.error(f"Error getting mood-based recommendations: {e}")
             return []
     
+    def get_recommendations_with_posters(self, movie_titles: List[str]) -> List[Dict]:
+        """Get movie details including posters for a list of movie titles from Gemini"""
+        recommendations_with_details = []
+        
+        for title in movie_titles:
+            try:
+                # Search for the movie to get its details
+                search_results = self.search_movies(title.strip())
+                if search_results:
+                    movie = search_results[0]  # Take the best match
+                    
+                    # Get full details for the movie
+                    detailed_movie = self.get_movie_details(movie['id'])
+                    if detailed_movie:
+                        # Ensure poster URL is included
+                        if detailed_movie.get('poster_path'):
+                            detailed_movie['poster_url'] = f"{self.image_base_url}{detailed_movie['poster_path']}"
+                        
+                        recommendations_with_details.append(detailed_movie)
+                        
+                        # Limit to avoid too many API calls
+                        if len(recommendations_with_details) >= 10:
+                            break
+                            
+            except Exception as e:
+                logging.warning(f"Could not fetch details for movie '{title}': {e}")
+                continue
+        
+        return recommendations_with_details
+    
     def get_genre_list(self) -> Dict:
         """Get the list of movie genres"""
         try:

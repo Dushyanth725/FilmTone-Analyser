@@ -175,45 +175,64 @@ class GeminiService:
             if not self.model:
                 return self._fallback_movie_recommendations(movie_data)
             
-            # Extract movie information
+            # Extract movie information with enhanced data extraction
             title = movie_data.get('title', '')
             overview = movie_data.get('overview', '')
             genres = [genre.get('name', '') for genre in movie_data.get('genres', [])]
             keywords = movie_data.get('keywords', {}).get('keywords', [])
             keyword_names = [kw.get('name', '') for kw in keywords] if keywords else []
             tagline = movie_data.get('tagline', '')
+            release_year = movie_data.get('release_date', '')[:4] if movie_data.get('release_date') else ''
+            vote_average = movie_data.get('vote_average', 0)
             
-            # Create the Gemini prompt
+            # Enhanced Gemini prompt based on your structure
             prompt = f"""You are a movie mood expert. Based on the following movie:
 
-🎬 Title: {title}
+🎬 Title: {title} ({release_year})
 🧠 Overview: {overview}
 🎭 Keywords: {', '.join(keyword_names[:10])}
 🎬 Genres: {', '.join(genres)}
 🏷️ Tagline: {tagline}
+⭐ Rating: {vote_average}/10
 
-Recommend 10 movies that match the *vibe, mood, or emotional tone*.
-⚠️ Return ONLY movie titles as a list. No explanation. No numbers. No additional text.
-Each title on a new line."""
+Suggest 10 movies that match the same vibe, mood, or storytelling style.
+
+⚠️ Only return movie titles, no numbers, no extra text.
+Focus on emotional tone and cinematic atmosphere rather than just genre matching."""
 
             response = self.model.generate_content(prompt)
             
             if response and response.text:
-                # Parse the response to extract clean movie titles
-                lines = response.text.strip().split('\n')
+                # Enhanced parsing to extract clean movie titles
+                text = response.text.strip()
+                lines = text.split('\n')
                 clean_titles = []
                 
                 for line in lines:
-                    # Clean up the line - remove numbers, bullets, extra spaces
+                    # More robust cleaning
                     cleaned = line.strip()
-                    # Remove common prefixes like "1.", "•", "-", etc.
-                    cleaned = re.sub(r'^[\d\.\-\•\*\s]+', '', cleaned)
+                    # Remove various prefixes and formatting
+                    cleaned = re.sub(r'^[\d\.\-\•\*\s\)\(]+', '', cleaned)
+                    cleaned = re.sub(r'^\s*[-•*]\s*', '', cleaned)
+                    cleaned = cleaned.strip('"\'()[]{}')
                     cleaned = cleaned.strip()
                     
-                    if cleaned and len(cleaned) > 2:  # Valid movie title
+                    # Filter out non-movie responses and ensure valid titles
+                    if (cleaned and 
+                        len(cleaned) > 2 and 
+                        len(cleaned) < 100 and  # Reasonable title length
+                        not cleaned.lower().startswith(('based on', 'similar to', 'like', 'if you'))):
                         clean_titles.append(cleaned)
                 
-                return clean_titles[:10]  # Return max 10 titles
+                # Remove duplicates while preserving order
+                seen = set()
+                unique_titles = []
+                for title in clean_titles:
+                    if title.lower() not in seen:
+                        seen.add(title.lower())
+                        unique_titles.append(title)
+                
+                return unique_titles[:10]  # Return max 10 titles
             
             return self._fallback_movie_recommendations(movie_data)
             

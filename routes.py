@@ -290,19 +290,18 @@ def api_recommend():
         # Get movie keywords for enhanced analysis
         movie_with_keywords = tmdb_service.get_movie_details(movie_details['id'])
         
+        # Analyze the target movie's mood first
+        mood_analysis = gemini_service.analyze_movie_mood(movie_with_keywords)
+        
         # Use Gemini to get movie recommendations in clean title format
         gemini_recommendations = gemini_service.get_movie_recommendations(movie_with_keywords)
         
-        # Convert Gemini recommendations to full movie data using TMDB search
-        recommendations = []
-        for title in gemini_recommendations:
-            search_results = tmdb_service.search_movies(title)
-            if search_results:
-                recommendations.append(search_results[0])  # Take the best match
+        # Use the enhanced TMDB method to get full movie details with posters
+        recommendations = tmdb_service.get_recommendations_with_posters(gemini_recommendations)
         
-        # Take top 20 recommendations and add vibe match percentages
+        # Add vibe match percentages and match reasons
         mood_matched_movies = []
-        for i, movie in enumerate(recommendations[:20]):
+        for i, movie in enumerate(recommendations[:15]):
             # Calculate vibe match percentage based on position and mood analysis
             base_score = max(95 - (i * 3), 60)  # Decreasing score from 95% to 60%
             vibe_match = min(base_score + (mood_analysis.get('emotional_intensity', 0.5) * 10), 98)
