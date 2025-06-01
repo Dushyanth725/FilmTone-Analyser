@@ -132,8 +132,11 @@ function displayMovieDetails(movie) {
                             <button class="btn ${likeButtonClass} me-2" onclick="toggleLike(${movie.id})">
                                 <i class="${likeButtonIcon} me-1"></i> ${likeButtonText}
                             </button>
-                            <button class="btn ${watchlistButtonClass}" onclick="toggleWatchlist(${movie.id})">
+                            <button class="btn ${watchlistButtonClass} me-2" onclick="toggleWatchlist(${movie.id})">
                                 <i class="${watchlistButtonIcon} me-1"></i> ${watchlistButtonText}
+                            </button>
+                            <button class="btn btn-outline-info me-2" onclick="shareMovie(${movie.id})">
+                                <i class="fas fa-share-alt me-1"></i> Share
                             </button>
                         </div>
                         
