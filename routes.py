@@ -1040,6 +1040,7 @@ def api_submit_review():
         movie_id = data.get('movie_id')
         rating = data.get('rating')
         review_text = data.get('review_text', '').strip()
+        movie_title = data.get('movie_title', 'Unknown Movie')
         
         # Validation
         if not movie_id or not isinstance(movie_id, int):
@@ -1050,17 +1051,6 @@ def api_submit_review():
         
         if len(review_text) < 5:
             return jsonify({'error': 'Review must be at least 5 characters long'}), 400
-        
-        # We'll get the movie title from TMDB, but won't require it to fail
-        movie_title = "Unknown Movie"
-        try:
-            tmdb_service = TMDBService()
-            movie_details = tmdb_service.get_movie_details(movie_id)
-            if movie_details and 'title' in movie_details:
-                movie_title = movie_details['title']
-        except Exception as e:
-            logging.warning(f"Could not fetch movie title: {e}")
-            # Continue with unknown title rather than failing
         
         # Check if user already reviewed this movie
         existing_review = MovieReview.query.filter_by(

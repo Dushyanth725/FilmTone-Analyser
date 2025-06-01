@@ -322,6 +322,28 @@ body {
     border: 1px solid var(--border-color);
 }
 
+/* Community Reviews Section */
+.all-reviews-section {
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.community-summary {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color);
+}
+
+.community-reviews-container {
+    min-height: 60px;
+}
+
+.stars-small .star {
+    font-size: 0.8rem;
+}
+
 .comic-dropdown {
     background-color: var(--bg-tertiary) !important;
     border: 2px solid var(--border-color) !important;

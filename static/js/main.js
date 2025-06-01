@@ -191,6 +191,14 @@ function displayMovieDetails(movie) {
                         <p class="mt-2">Loading reviews...</p>
                     </div>
                 </div>
+                
+                <!-- All User Reviews Section -->
+                <div class="all-reviews-section mt-4">
+                    <h6><i class="fas fa-comments text-info me-2"></i>Community Reviews</h6>
+                    <div id="communityReviews-${movie.id}" class="community-reviews-container">
+                        <!-- Community reviews will be loaded here -->
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -528,6 +536,45 @@ async function loadMovieReviews(movieId) {
         
         reviewsList.innerHTML = reviewsHtml;
         
+        // Also update the community reviews section
+        const communityReviews = document.getElementById(`communityReviews-${movieId}`);
+        if (communityReviews) {
+            if (reviews.length === 0) {
+                communityReviews.innerHTML = `
+                    <div class="text-center text-secondary py-3">
+                        <p class="mb-0">No community reviews yet. Be the first!</p>
+                    </div>
+                `;
+            } else {
+                // Show summary of all reviews
+                const totalReviews = reviews.length;
+                const avgRating = (reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1);
+                
+                communityReviews.innerHTML = `
+                    <div class="community-summary mb-3 p-2 bg-dark rounded">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="text-warning h5 mb-0">${avgRating}</div>
+                                <small class="text-secondary">Average</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-info h5 mb-0">${totalReviews}</div>
+                                <small class="text-secondary">Reviews</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="stars-small">
+                                    ${generateStarRating(Math.round(avgRating))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <small class="text-secondary">Reviews from ROLLIT community members</small>
+                    </div>
+                `;
+            }
+        }
+        
     } catch (error) {
         console.error('Error loading reviews:', error);
         const reviewsList = document.getElementById(`reviewsList-${movieId}`);
@@ -539,6 +586,15 @@ async function loadMovieReviews(movieId) {
                 </div>
             `;
         }
+        
+        const communityReviews = document.getElementById(`communityReviews-${movieId}`);
+        if (communityReviews) {
+            communityReviews.innerHTML = `
+                <div class="text-center text-danger py-3">
+                    <p class="mb-0">Could not load community reviews.</p>
+                </div>
+            `;
+        }
     }
 }
 
@@ -546,10 +602,16 @@ async function submitReview(movieId) {
     const reviewText = document.getElementById(`reviewText-${movieId}`);
     const starsContainer = document.getElementById(`starRating-${movieId}`);
     
-    if (!reviewText || !starsContainer) return;
+    if (!reviewText || !starsContainer) {
+        showToast('Review form not found', 'error');
+        return;
+    }
     
     const rating = parseInt(starsContainer.dataset.rating) || 0;
     const text = reviewText.value.trim();
+    
+    // Get movie title from the current movie data
+    const movieTitle = currentMovieData ? currentMovieData.title : 'Unknown Movie';
     
     if (rating === 0) {
         showToast('Please select a star rating', 'warning');
@@ -569,6 +631,7 @@ async function submitReview(movieId) {
             },
             body: JSON.stringify({
                 movie_id: movieId,
+                movie_title: movieTitle,
                 rating: rating,
                 review_text: text
             })
@@ -581,7 +644,8 @@ async function submitReview(movieId) {
             reviewText.value = '';
             starsContainer.dataset.rating = '0';
             highlightStars(starsContainer, 0);
-            loadMovieReviews(movieId); // Reload reviews
+            // Reload reviews to show the new one
+            setTimeout(() => loadMovieReviews(movieId), 500);
         } else {
             showToast(result.error || 'Failed to submit review', 'error');
         }
