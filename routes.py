@@ -357,10 +357,21 @@ def newly_released():
     except Exception as e:
         logging.error(f"Newly released page error: {e}")
         flash('An error occurred while loading newly released movies.', 'error')
+        from datetime import datetime
         return render_template('newly_released.html', 
-                             movies_data={'movies': [], 'region_name': region, 'month': '', 'total_count': 0},
+                             movies_data={
+                                 'movies': [], 
+                                 'region_name': region, 
+                                 'month': datetime.now().strftime('%B %Y'), 
+                                 'total_count': 0,
+                                 'summary': {
+                                     'genre_spotlight': [],
+                                     'monthly_vibe': 'Unable to load movies at this time',
+                                     'total_releases': 0
+                                 }
+                             },
                              selected_region=region,
-                             industries=['All', 'Hollywood', 'Bollywood', 'Kollywood', 'Tollywood', 'Mollywood', 'Korean', 'Japanese'])
+                             industries=industries)
 
 @app.route('/recommend')
 @login_required

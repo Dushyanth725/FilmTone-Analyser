@@ -403,82 +403,252 @@ class TMDBService:
             logging.error(f"Error getting current month movies with posters: {e}")
             return []
 
-    def get_newly_released_movies(self, region_tag: str = 'All') -> List[Dict]:
-        """Get current month movies using Gemini + TMDB integration"""
+    def get_newly_released_movies(self, region_tag: str = 'All') -> Dict:
+        """Get ALL movies released this month, sorted by date with comprehensive regional filtering"""
         try:
-            # Import here to avoid circular imports
-            from services.gemini_service import GeminiService
-            gemini_service = GeminiService()
+            from datetime import datetime
+            from calendar import monthrange
+            
+            # Generate dynamic current month date range
+            now = datetime.now()
+            start_date = now.replace(day=1).strftime('%Y-%m-%d')
+            end_day = monthrange(now.year, now.month)[1]
+            end_date = now.replace(day=end_day).strftime('%Y-%m-%d')
+            
+            # Enhanced industry parameters with more comprehensive options
+            industry_params = {
+                'Hollywood': {
+                    'region': 'US',
+                    'with_original_language': 'en',
+                    'name': 'Hollywood (English)'
+                },
+                'Bollywood': {
+                    'region': 'IN',
+                    'with_original_language': 'hi',
+                    'name': 'Bollywood (Hindi)'
+                },
+                'Kollywood': {
+                    'region': 'IN',
+                    'with_original_language': 'ta',
+                    'name': 'Kollywood (Tamil)'
+                },
+                'Tollywood': {
+                    'region': 'IN',
+                    'with_original_language': 'te',
+                    'name': 'Tollywood (Telugu)'
+                },
+                'Mollywood': {
+                    'region': 'IN',
+                    'with_original_language': 'ml',
+                    'name': 'Mollywood (Malayalam)'
+                },
+                'Korean': {
+                    'region': 'KR',
+                    'with_original_language': 'ko',
+                    'name': 'Korean Cinema'
+                },
+                'Japanese': {
+                    'region': 'JP',
+                    'with_original_language': 'ja',
+                    'name': 'Japanese Cinema'
+                }
+            }
+            
+            all_movies = []
             
             if region_tag == 'All':
-                # Get all current month movies from Gemini
-                gemini_titles = gemini_service.get_current_month_movies()
-                return self.get_current_month_movies_with_posters(gemini_titles)
+                # Fetch from all regions
+                for industry, params in industry_params.items():
+                    region_movies = self._fetch_region_movies(start_date, end_date, params, industry)
+                    all_movies.extend(region_movies)
             else:
-                # For specific regions, use the old method
-                industry_params = {
-                    'Hollywood': {
-                        'region': 'US',
-                        'with_original_language': 'en'
-                    },
-                    'Bollywood': {
-                        'region': 'IN',
-                        'with_original_language': 'hi'
-                    },
-                    'Kollywood': {
-                        'region': 'IN',
-                        'with_original_language': 'ta'
-                    },
-                    'Tollywood': {
-                        'region': 'IN',
-                        'with_original_language': 'te'
-                    },
-                    'Mollywood': {
-                        'region': 'IN',
-                        'with_original_language': 'ml'
-                    }
-                }
-                
+                # Fetch specific region
                 params = industry_params.get(region_tag, industry_params['Hollywood'])
-                
-                # Get current date for filtering
-                from datetime import datetime, timedelta
-                today = datetime.now().strftime('%Y-%m-%d')
-                past_month = (datetime.now() - timedelta(days=90)).strftime('%Y-%m-%d')
-                
-                # Discover newly released movies
-                discover_params = {
-                    'sort_by': 'release_date.desc',
-                    'primary_release_date.gte': past_month,
-                    'primary_release_date.lte': today,
-                    'vote_count.gte': 10,
-                    'page': 1
-                }
-                
-                # Add region-specific parameters
-                discover_params.update(params)
-                
-                data = self._make_request('discover/movie', discover_params)
-                
-                if data and 'results' in data:
-                    movies = data['results'][:20]  # Limit to 20 movies
-                    
-                    # Add poster URLs and new badge
-                    for movie in movies:
-                        if movie.get('poster_path'):
-                            movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
-                        movie['is_new_release'] = True
-                        movie['region'] = region_tag
-                    
-                    logging.info(f"Retrieved {len(movies)} newly released {region_tag} movies")
-                    return movies
-                
-                return []
+                all_movies = self._fetch_region_movies(start_date, end_date, params, region_tag)
+            
+            # Sort by release date (newest first)
+            all_movies.sort(key=lambda x: x.get('release_date', ''), reverse=True)
+            
+            # Add Gemini insights
+            enhanced_movies = self._add_gemini_insights(all_movies, region_tag)
+            
+            # Create comprehensive response
+            region_name = industry_params.get(region_tag, {}).get('name', region_tag) if region_tag != 'All' else 'All Industries'
+            month_name = now.strftime('%B %Y')
+            
+            return {
+                'movies': enhanced_movies,
+                'region_name': region_name,
+                'month': month_name,
+                'total_count': len(enhanced_movies),
+                'date_range': f"{start_date} to {end_date}",
+                'summary': self._generate_monthly_summary(enhanced_movies, region_name, month_name)
+            }
             
         except Exception as e:
             logging.error(f"Error getting newly released movies for {region_tag}: {e}")
-            return []
+            return {
+                'movies': [],
+                'region_name': region_tag,
+                'month': datetime.now().strftime('%B %Y'),
+                'total_count': 0,
+                'error': str(e)
+            }
     
+    def _fetch_region_movies(self, start_date: str, end_date: str, params: Dict, region_tag: str) -> List[Dict]:
+        """Fetch movies for a specific region using TMDB Discover API with pagination"""
+        all_movies = []
+        page = 1
+        max_pages = 5  # Limit to prevent excessive API calls
+        
+        while page <= max_pages:
+            discover_params = {
+                'sort_by': 'primary_release_date.desc',
+                'primary_release_date.gte': start_date,
+                'primary_release_date.lte': end_date,
+                'page': page,
+                'include_adult': False,
+                'vote_count.gte': 1  # Very low threshold to get all releases
+            }
+            
+            # Add region-specific parameters
+            discover_params.update({k: v for k, v in params.items() if k != 'name'})
+            
+            data = self._make_request('discover/movie', discover_params)
+            
+            if data and 'results' in data:
+                movies = data['results']
+                if not movies:  # No more movies
+                    break
+                    
+                for movie in movies:
+                    if movie.get('poster_path'):
+                        movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                    movie['region'] = region_tag
+                    movie['is_current_month'] = True
+                    all_movies.append(movie)
+                
+                # Check if we've reached the last page
+                if page >= data.get('total_pages', 1):
+                    break
+                page += 1
+            else:
+                break
+        
+        logging.info(f"Retrieved {len(all_movies)} movies for {region_tag} from {start_date} to {end_date}")
+        return all_movies
+    
+    def _add_gemini_insights(self, movies: List[Dict], region_tag: str) -> List[Dict]:
+        """Add Gemini AI insights to movies including mood tags and highlights"""
+        try:
+            from services.gemini_service import GeminiService
+            gemini_service = GeminiService()
+            
+            # Get insights for a batch of movies
+            enhanced_movies = []
+            for movie in movies:
+                try:
+                    # Add basic movie info
+                    enhanced_movie = movie.copy()
+                    
+                    # Get mood analysis from Gemini
+                    mood_analysis = gemini_service.analyze_movie_mood(movie)
+                    enhanced_movie['mood_tag'] = mood_analysis.get('primary_mood', 'Engaging')
+                    enhanced_movie['genre_highlight'] = self._get_genre_highlight(movie.get('genre_ids', []))
+                    enhanced_movie['one_liner'] = mood_analysis.get('description', f"A {enhanced_movie['mood_tag'].lower()} {enhanced_movie['genre_highlight'].lower()} experience")
+                    
+                    # Add standout labels
+                    enhanced_movie['highlight_label'] = self._get_highlight_label(movie, mood_analysis)
+                    
+                    enhanced_movies.append(enhanced_movie)
+                except Exception as e:
+                    logging.error(f"Error enhancing movie {movie.get('title', 'Unknown')}: {e}")
+                    enhanced_movies.append(movie)
+            
+            return enhanced_movies
+            
+        except Exception as e:
+            logging.error(f"Error adding Gemini insights: {e}")
+            return movies
+    
+    def _get_genre_highlight(self, genre_ids: List[int]) -> str:
+        """Get primary genre name for highlighting"""
+        genre_map = {
+            28: 'Action', 35: 'Comedy', 18: 'Drama', 27: 'Horror',
+            10749: 'Romance', 878: 'Sci-Fi', 53: 'Thriller', 16: 'Animation',
+            80: 'Crime', 99: 'Documentary', 14: 'Fantasy', 36: 'History',
+            10402: 'Music', 9648: 'Mystery', 10751: 'Family', 10752: 'War',
+            37: 'Western', 12: 'Adventure'
+        }
+        
+        if genre_ids:
+            return genre_map.get(genre_ids[0], 'Drama')
+        return 'Drama'
+    
+    def _get_highlight_label(self, movie: Dict, mood_analysis: Dict) -> str:
+        """Determine highlight label based on movie stats and AI analysis"""
+        vote_average = movie.get('vote_average', 0)
+        vote_count = movie.get('vote_count', 0)
+        
+        if vote_average >= 8.0 and vote_count >= 100:
+            return "Critics' Pick"
+        elif vote_count < 50 and vote_average >= 7.0:
+            return "Hidden Gem"
+        elif vote_count >= 500:
+            return "Fan Favorite"
+        elif mood_analysis.get('energy_level') == 'high':
+            return "Must Watch"
+        else:
+            return "New Release"
+    
+    def _generate_monthly_summary(self, movies: List[Dict], region_name: str, month_name: str) -> Dict:
+        """Generate a comprehensive monthly summary with Gemini insights"""
+        try:
+            if not movies:
+                return {
+                    'genre_spotlight': [],
+                    'monthly_vibe': f"{month_name} is a quiet month for {region_name}... but hey, maybe it's time for hidden gems!",
+                    'total_releases': 0,
+                    'top_genres': []
+                }
+            
+            # Analyze genres
+            genre_counts = {}
+            mood_tags = []
+            
+            for movie in movies:
+                # Count genres
+                for genre_id in movie.get('genre_ids', []):
+                    genre_name = self._get_genre_highlight([genre_id])
+                    genre_counts[genre_name] = genre_counts.get(genre_name, 0) + 1
+                
+                # Collect mood tags
+                if movie.get('mood_tag'):
+                    mood_tags.append(movie['mood_tag'])
+            
+            # Get top genres
+            top_genres = sorted(genre_counts.items(), key=lambda x: x[1], reverse=True)[:3]
+            
+            # Generate monthly vibe using predominant moods
+            predominant_moods = list(set(mood_tags))[:3]
+            vibe_description = f"{month_name} feels {', '.join(predominant_moods).lower()} in {region_name}!"
+            
+            return {
+                'genre_spotlight': [genre for genre, count in top_genres],
+                'monthly_vibe': vibe_description,
+                'total_releases': len(movies),
+                'top_genres': top_genres
+            }
+            
+        except Exception as e:
+            logging.error(f"Error generating monthly summary: {e}")
+            return {
+                'genre_spotlight': [],
+                'monthly_vibe': f"Exploring {month_name} releases in {region_name}",
+                'total_releases': len(movies),
+                'top_genres': []
+            }
+
     def get_genre_list(self) -> Dict:
         """Get the list of movie genres"""
         try:

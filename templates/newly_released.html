@@ -1,16 +1,47 @@
 {% extends "base.html" %}
 
-{% block title %}Newly Released - ROLLIT{% endblock %}
+{% block title %}📅 All Movies Released This Month - ROLLIT{% endblock %}
 
 {% block content %}
 <div class="newly-released-container">
-    <!-- Header -->
+    <!-- Dynamic Header -->
     <header class="newly-released-header">
         <div class="container-fluid">
-            <h1 class="comic-title">Newly Released</h1>
-            <p class="subtitle">Current month movies from all film industries</p>
+            <h1 class="comic-title">📅 All Movies Released in {{ movies_data.month }}</h1>
+            <p class="subtitle">{{ movies_data.region_name }} • Updated automatically • Sorted by newest first • Includes AI vibes & picks</p>
+            {% if movies_data.date_range %}
+            <p class="date-range">{{ movies_data.date_range }}</p>
+            {% endif %}
         </div>
     </header>
+
+    <!-- Monthly Summary Section -->
+    {% if movies_data.summary %}
+    <div class="monthly-summary">
+        <div class="container-fluid">
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>📊 This Month's Overview</h3>
+                    <p class="total-count">{{ movies_data.total_count }} new movies released in {{ movies_data.region_name }}</p>
+                    {% if movies_data.summary.top_genres %}
+                    <p class="genre-spotlight">Genres in spotlight: 
+                        {% for genre, count in movies_data.summary.top_genres %}
+                            <span class="genre-tag">{{ genre }} ({{ count }})</span>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="summary-card vibe-card">
+                    <h3>🎭 Monthly Vibe</h3>
+                    <p class="monthly-vibe">{{ movies_data.summary.monthly_vibe }}</p>
+                    <div class="gemini-badge">
+                        <i class="fas fa-robot"></i> Powered by AI
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Industry Filter -->
     <div class="filter-section">
@@ -31,49 +62,110 @@
     <!-- Movies Section -->
     <div class="movies-section">
         <div class="container-fluid">
-            {% if movies %}
-            <h3 class="section-title">
-                {% if selected_region == 'All' %}
-                This Month's Global Releases
-                {% else %}
-                Latest {{ selected_region }} Releases
-                {% endif %}
-            </h3>
-            
-            <div class="movie-row">
-                <div class="movie-scroll">
-                    {% for movie in movies %}
-                    <div class="movie-poster" onclick="showMovieDetails({{ movie.id }})">
-                        <img src="{% if movie.poster_path %}https://image.tmdb.org/t/p/w500{{ movie.poster_path }}{% else %}https://via.placeholder.com/300x450/333/fff?text=No+Poster{% endif %}" 
-                             alt="{{ movie.title }}" loading="lazy">
-                        
-                        <div class="poster-overlay">
-                            <div class="poster-actions">
-                                <button class="action-btn" onclick="event.stopPropagation(); likeMovie({{ movie.id }})" title="Like">
-                                    <i class="fas fa-heart"></i>
-                                </button>
-                                <button class="action-btn" onclick="event.stopPropagation(); addToWatchlist({{ movie.id }})" title="Add to Watchlist">
-                                    <i class="fas fa-plus"></i>
-                                </button>
-                            </div>
-                            <div class="poster-info">
-                                <p class="poster-title">{{ movie.title }}</p>
-                                <div class="poster-rating">
-                                    <i class="fas fa-star"></i>
-                                    {{ movie.vote_average|round(1) if movie.vote_average else 'N/A' }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
+            {% if movies_data.movies %}
+            <div class="section-header">
+                <h3 class="section-title">
+                    All {{ movies_data.total_count }} Movies Released This Month
+                </h3>
+                <p class="sort-info">Sorted by release date (newest first)</p>
             </div>
+            
+            <div class="movies-grid">
+                {% for movie in movies_data.movies %}
+                <div class="movie-card" onclick="showMovieDetails({{ movie.id }})">
+                    <div class="movie-poster">
+                        {% if movie.poster_url %}
+                        <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
+                        {% else %}
+                        <div class="no-poster">
+                            <i class="fas fa-film"></i>
+                            <span>{{ movie.title }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Highlight Label Badge -->
+                        {% if movie.highlight_label %}
+                        <div class="highlight-badge {{ movie.highlight_label.lower().replace(' ', '-').replace("'", '') }}">
+                            {{ movie.highlight_label }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="movie-info">
+                        <h4 class="movie-title">{{ movie.title }}</h4>
+                        
+                        <!-- Release Date & Language -->
+                        <div class="movie-meta">
+                            <span class="release-date">
+                                <i class="fas fa-calendar"></i>
+                                {{ movie.release_date }}
+                            </span>
+                            {% if movie.original_language %}
+                            <span class="language">
+                                <i class="fas fa-globe"></i>
+                                {{ movie.original_language.upper() }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Mood Tag from Gemini -->
+                        {% if movie.mood_tag %}
+                        <div class="mood-tag">
+                            <i class="fas fa-heart"></i>
+                            {{ movie.mood_tag }}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Genre Highlight -->
+                        {% if movie.genre_highlight %}
+                        <div class="genre-highlight">
+                            {{ movie.genre_highlight }}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- One-liner Description -->
+                        {% if movie.one_liner %}
+                        <p class="one-liner">{{ movie.one_liner }}</p>
+                        {% endif %}
+                        
+                        <!-- Rating & Votes -->
+                        <div class="rating-info">
+                            {% if movie.vote_average %}
+                            <span class="rating">
+                                <i class="fas fa-star"></i>
+                                {{ "%.1f"|format(movie.vote_average) }}
+                            </span>
+                            {% endif %}
+                            {% if movie.vote_count %}
+                            <span class="vote-count">
+                                {{ movie.vote_count }} votes
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Region Badge -->
+                        {% if movie.region and selected_region == 'All' %}
+                        <div class="region-badge">
+                            {{ movie.region }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
             {% else %}
-            <div class="no-movies">
-                <div class="no-movies-content">
-                    <i class="fas fa-film fa-3x mb-3"></i>
-                    <h4>No movies found</h4>
-                    <p>Try selecting a different filter or check back later.</p>
+            <!-- Empty State -->
+            <div class="empty-state">
+                <div class="empty-content">
+                    <i class="fas fa-film"></i>
+                    <h3>{{ movies_data.summary.monthly_vibe if movies_data.summary else 'No movies found for this month' }}</h3>
+                    <p>Try selecting a different region or check back later for updates.</p>
+                    {% if selected_region != 'All' %}
+                    <button onclick="filterMovies('All')" class="btn-primary">
+                        View All Regions
+                    </button>
+                    {% endif %}
                 </div>
             </div>
             {% endif %}
@@ -81,38 +173,119 @@
     </div>
 </div>
 
-<script>
-function filterMovies(region) {
-    window.location.href = "{{ url_for('newly_released') }}?region=" + region;
-}
-</script>
-{% endblock %}
-
 <style>
 .newly-released-container {
     min-height: 100vh;
-    background-color: var(--bg-primary);
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    color: #ffffff;
     padding-bottom: 100px;
 }
 
 .newly-released-header {
-    background-color: var(--bg-secondary);
+    background: linear-gradient(135deg, #222 0%, #333 100%);
     padding: 2rem 0;
     margin-bottom: 2rem;
-    border-bottom: 2px solid var(--border-color);
+    border-bottom: 3px solid #ffd700;
+    text-align: center;
+}
+
+.comic-title {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #ffd700;
+    margin-bottom: 0.5rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
 }
 
 .subtitle {
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
+    color: #cccccc;
+    font-size: 1.1rem;
+    margin: 0.5rem 0;
+}
+
+.date-range {
+    color: #999;
+    font-size: 0.9rem;
     font-style: italic;
 }
 
+/* Monthly Summary */
+.monthly-summary {
+    background: #333;
+    padding: 1.5rem 0;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #555;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.summary-card {
+    background: #444;
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid #555;
+}
+
+.summary-card h3 {
+    color: #ffd700;
+    margin-bottom: 1rem;
+    font-size: 1.3rem;
+}
+
+.total-count {
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+    color: #fff;
+}
+
+.genre-spotlight {
+    color: #ccc;
+}
+
+.genre-tag {
+    background: #ffd700;
+    color: #000;
+    padding: 0.2rem 0.6rem;
+    border-radius: 15px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.vibe-card {
+    position: relative;
+}
+
+.monthly-vibe {
+    font-size: 1.1rem;
+    color: #ffd700;
+    font-style: italic;
+    margin-bottom: 1rem;
+}
+
+.gemini-badge {
+    position: absolute;
+    bottom: 1rem;
+    right: 1rem;
+    background: linear-gradient(45deg, #4285f4, #34a853);
+    color: white;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+/* Filter Section */
 .filter-section {
     padding: 1rem 0;
     margin-bottom: 2rem;
-    background-color: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
+    background: #222;
+    border-bottom: 1px solid #444;
 }
 
 .filter-container {
@@ -123,11 +296,11 @@ function filterMovies(region) {
 }
 
 .filter-btn {
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-    border: 2px solid var(--border-color);
+    background: #333;
+    color: #fff;
+    border: 2px solid #555;
     padding: 0.75rem 1.25rem;
-    border-radius: 8px;
+    border-radius: 25px;
     cursor: pointer;
     transition: all 0.3s ease;
     font-weight: 600;
@@ -137,141 +310,296 @@ function filterMovies(region) {
 }
 
 .filter-btn:hover {
-    background-color: var(--accent-yellow);
-    color: var(--bg-primary);
-    border-color: var(--accent-yellow);
+    background: #ffd700;
+    color: #000;
+    border-color: #ffd700;
     transform: translateY(-2px);
 }
 
 .filter-btn.active {
-    background-color: var(--accent-yellow);
-    color: var(--bg-primary);
-    border-color: var(--accent-yellow);
+    background: #ffd700;
+    color: #000;
+    border-color: #ffd700;
     box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
 }
 
-.section-title {
-    color: var(--accent-yellow);
+/* Section Header */
+.section-header {
+    text-align: center;
     margin-bottom: 2rem;
-    font-size: 1.5rem;
-    font-weight: bold;
 }
 
-.movie-row {
+.section-title {
+    color: #ffd700;
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.sort-info {
+    color: #999;
+    font-style: italic;
+}
+
+/* Movies Grid */
+.movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
     margin-bottom: 3rem;
 }
 
-.movie-scroll {
-    display: flex;
-    gap: 1rem;
-    overflow-x: auto;
-    padding: 1rem 0;
-    scrollbar-width: thin;
-    scrollbar-color: var(--accent-yellow) var(--bg-secondary);
-}
-
-.movie-scroll::-webkit-scrollbar {
-    height: 8px;
-}
-
-.movie-scroll::-webkit-scrollbar-track {
-    background: var(--bg-secondary);
-    border-radius: 4px;
-}
-
-.movie-scroll::-webkit-scrollbar-thumb {
-    background: var(--accent-yellow);
-    border-radius: 4px;
-}
-
-.movie-poster {
-    min-width: 180px;
-    width: 180px;
-    height: 270px;
-    position: relative;
-    border-radius: 8px;
+.movie-card {
+    background: #333;
+    border-radius: 12px;
     overflow: hidden;
     cursor: pointer;
     transition: all 0.3s ease;
-    border: 2px solid var(--border-color);
+    border: 1px solid #444;
+    position: relative;
 }
 
-.movie-poster:hover {
-    transform: scale(1.05);
-    border-color: var(--accent-yellow);
-    box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+.movie-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+}
+
+.movie-poster {
+    position: relative;
+    height: 400px;
+    background: #222;
+    overflow: hidden;
 }
 
 .movie-poster img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.poster-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
-    color: white;
-    padding: 1rem;
-    transform: translateY(100%);
     transition: transform 0.3s ease;
 }
 
-.movie-poster:hover .poster-overlay {
-    transform: translateY(0);
+.movie-card:hover .movie-poster img {
+    transform: scale(1.05);
 }
 
-.poster-actions {
+.no-poster {
+    height: 100%;
     display: flex;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    text-align: center;
+    padding: 1rem;
+}
+
+.no-poster i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+/* Highlight Badges */
+.highlight-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.highlight-badge.critics-pick {
+    background: linear-gradient(45deg, #ff6b35, #f7931e);
+    color: white;
+}
+
+.highlight-badge.hidden-gem {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    color: white;
+}
+
+.highlight-badge.fan-favorite {
+    background: linear-gradient(45deg, #f093fb, #f5576c);
+    color: white;
+}
+
+.highlight-badge.must-watch {
+    background: linear-gradient(45deg, #4facfe, #00f2fe);
+    color: white;
+}
+
+.highlight-badge.new-release {
+    background: linear-gradient(45deg, #43e97b, #38f9d7);
+    color: #000;
+}
+
+/* Movie Info */
+.movie-info {
+    padding: 1rem;
+}
+
+.movie-title {
+    color: #fff;
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.movie-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: #ccc;
+}
+
+.movie-meta span {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.mood-tag {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    color: white;
+    padding: 0.3rem 0.8rem;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     margin-bottom: 0.5rem;
 }
 
-.action-btn {
-    background-color: var(--accent-yellow);
-    color: var(--bg-primary);
-    border: none;
-    padding: 0.4rem;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    cursor: pointer;
-    transition: all 0.3s ease;
+.genre-highlight {
+    background: #555;
+    color: #ffd700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+}
+
+.one-liner {
+    color: #ccc;
+    font-size: 0.9rem;
+    font-style: italic;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.rating-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.rating {
+    color: #ffd700;
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.3rem;
 }
 
-.action-btn:hover {
-    background-color: var(--accent-orange);
-    transform: scale(1.1);
+.vote-count {
+    color: #999;
 }
 
-.poster-title {
-    font-size: 0.9rem;
+.region-badge {
+    background: #ffd700;
+    color: #000;
+    padding: 0.2rem 0.6rem;
+    border-radius: 10px;
+    font-size: 0.75rem;
     font-weight: bold;
-    margin-bottom: 0.25rem;
-    line-height: 1.2;
+    display: inline-block;
 }
 
-.poster-rating {
-    font-size: 0.8rem;
-    color: var(--accent-yellow);
-}
-
-.no-movies {
+/* Empty State */
+.empty-state {
     text-align: center;
     padding: 4rem 2rem;
+    color: #666;
 }
 
-.no-movies-content {
-    color: var(--text-secondary);
+.empty-content i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    color: #444;
 }
 
-.no-movies-content i {
-    color: var(--accent-yellow);
+.empty-content h3 {
+    color: #ffd700;
+    margin-bottom: 1rem;
+}
+
+.btn-primary {
+    background: #ffd700;
+    color: #000;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 25px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    background: #ffed4e;
+    transform: translateY(-2px);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .movies-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .comic-title {
+        font-size: 2rem;
+    }
+    
+    .filter-container {
+        gap: 0.5rem;
+    }
+    
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
 }
 </style>
+
+<script>
+function filterMovies(region) {
+    window.location.href = "{{ url_for('newly_released') }}?region=" + region;
+}
+
+// Initialize the page
+document.addEventListener('DOMContentLoaded', function() {
+    // Add smooth loading animation
+    const movieCards = document.querySelectorAll('.movie-card');
+    movieCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 50);
+    });
+});
+</script>
+{% endblock %}
