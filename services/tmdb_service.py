@@ -132,3 +132,142 @@ class TMDBService:
         except Exception as e:
             logging.error(f"Error getting movies by genre: {e}")
             return []
+    
+    def search_by_person(self, person_name: str) -> List[Dict]:
+        """Search for movies by actor or director name"""
+        if not person_name:
+            return []
+        
+        try:
+            # First, search for the person
+            person_data = self._make_request('search/person', {'query': person_name})
+            if not person_data or not person_data.get('results'):
+                return []
+            
+            person_id = person_data['results'][0]['id']
+            
+            # Get movies for this person
+            credits_data = self._make_request(f'person/{person_id}/movie_credits')
+            if not credits_data:
+                return []
+            
+            # Combine cast and crew movies
+            movies = credits_data.get('cast', []) + credits_data.get('crew', [])
+            
+            # Remove duplicates and limit results
+            unique_movies = {}
+            for movie in movies:
+                if movie.get('id') and movie.get('title'):
+                    unique_movies[movie['id']] = movie
+            
+            result_movies = list(unique_movies.values())[:20]
+            for movie in result_movies:
+                if movie.get('poster_path'):
+                    movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+            
+            return result_movies
+        except Exception as e:
+            logging.error(f"Error searching by person: {e}")
+            return []
+    
+    def search_by_director(self, director_name: str) -> Dict[str, List[Dict]]:
+        """Search for movies by director name, separated by role"""
+        if not director_name:
+            return {"directed": [], "produced": [], "acted": []}
+        
+        try:
+            # First, search for the person
+            person_data = self._make_request('search/person', {'query': director_name})
+            if not person_data or not person_data.get('results'):
+                return {"directed": [], "produced": [], "acted": []}
+            
+            person_id = person_data['results'][0]['id']
+            
+            # Get movies for this person
+            credits_data = self._make_request(f'person/{person_id}/movie_credits')
+            if not credits_data:
+                return {"directed": [], "produced": [], "acted": []}
+            
+            # Separate movies by role
+            directed_movies = []
+            produced_movies = []
+            acted_movies = credits_data.get('cast', [])
+            
+            # Process crew roles
+            crew_movies = credits_data.get('crew', [])
+            for movie in crew_movies:
+                job = movie.get('job', '').lower()
+                if 'director' in job:
+                    directed_movies.append(movie)
+                elif 'producer' in job:
+                    produced_movies.append(movie)
+            
+            # Remove duplicates and limit results for each category
+            def process_movies(movies_list):
+                unique_movies = {}
+                for movie in movies_list:
+                    if movie.get('id') and movie.get('title'):
+                        if movie.get('poster_path'):
+                            movie['poster_url'] = f"{self.image_base_url}{movie['poster_path']}"
+                        unique_movies[movie['id']] = movie
+                return list(unique_movies.values())[:15]
+            
+            return {
+                "directed": process_movies(directed_movies),
+                "produced": process_movies(produced_movies),
+                "acted": process_movies(acted_movies)
+            }
+        except Exception as e:
+            logging.error(f"Error searching by director: {e}")
+            return {"directed": [], "produced": [], "acted": []}
+    
+    def get_mood_based_recommendations(self, mood_analysis: Dict, target_movie: Dict) -> List[Dict]:
+        """Get recommendations based on mood analysis"""
+        recommendations = []
+        
+        try:
+            # Get similar movies first
+            similar_movies = self.get_similar_movies(target_movie['id'])
+            recommendations.extend(similar_movies)
+            
+            # Get movies by genre if we have genre info
+            genre_ids = target_movie.get('genre_ids', [])
+            if not genre_ids and 'genres' in target_movie:
+                # Extract genre IDs from genres array
+                genre_ids = [genre['id'] for genre in target_movie['genres']]
+            
+            if genre_ids:
+                genre_movies = self.get_movies_by_genre(genre_ids)
+                recommendations.extend(genre_movies[:8])
+            
+            # Get trending movies as backup
+            trending_movies = self.get_trending_movies()
+            recommendations.extend(trending_movies[:5])
+            
+            # Filter out the target movie and remove duplicates
+            seen_ids = {target_movie['id']}
+            unique_recommendations = []
+            
+            for movie in recommendations:
+                if movie.get('id') and movie['id'] not in seen_ids:
+                    seen_ids.add(movie['id'])
+                    unique_recommendations.append(movie)
+                    if len(unique_recommendations) >= 15:
+                        break
+            
+            return unique_recommendations
+            
+        except Exception as e:
+            logging.error(f"Error getting mood-based recommendations: {e}")
+            return []
+    
+    def get_genre_list(self) -> Dict:
+        """Get the list of movie genres"""
+        try:
+            data = self._make_request('genre/movie/list')
+            if data and 'genres' in data:
+                return {genre['id']: genre['name'] for genre in data['genres']}
+            return {}
+        except Exception as e:
+            logging.error(f"Error getting genre list: {e}")
+            return {}
