@@ -579,3 +579,59 @@ Respond only with valid JSON array, no additional text."""
         except Exception as e:
             logging.error(f"Error in fallback personalized recommendations: {e}")
             return []
+    
+    def correct_movie_spelling(self, user_input: str) -> Dict:
+        """Use Gemini to correct movie title spelling and suggest the most likely intended movie"""
+        try:
+            if self.model:
+                prompt = f"""
+                A user typed "{user_input}" when searching for a movie. This might contain spelling errors or be incomplete.
+                
+                Your task:
+                1. Identify what movie they most likely meant
+                2. Provide the correct, exact movie title
+                3. Give a confidence score (0-100)
+                4. If unsure, suggest up to 3 possible movies they might have meant
+                
+                Respond in JSON format:
+                {{
+                    "corrected_title": "exact movie title",
+                    "confidence": 85,
+                    "original_input": "{user_input}",
+                    "suggestions": ["Movie Title 1", "Movie Title 2", "Movie Title 3"],
+                    "correction_type": "spelling_error" or "partial_match" or "no_correction_needed"
+                }}
+                
+                Examples:
+                - "incption" → "Inception" (spelling error)
+                - "dark knigh" → "The Dark Knight" (partial match)
+                - "Titanic" → "Titanic" (no correction needed)
+                """
+                
+                response = self.model.generate_content(prompt)
+                
+                # Parse JSON response
+                import json
+                try:
+                    result = json.loads(response.text)
+                    return result
+                except json.JSONDecodeError:
+                    # Fallback parsing
+                    return self._fallback_spell_correction(user_input)
+            else:
+                return self._fallback_spell_correction(user_input)
+                
+        except Exception as e:
+            logging.error(f"Error in spell correction: {e}")
+            return self._fallback_spell_correction(user_input)
+    
+    def _fallback_spell_correction(self, user_input: str) -> Dict:
+        """Fallback spell correction without AI"""
+        # Simple fallback - just return the input with basic analysis
+        return {
+            "corrected_title": user_input.title(),
+            "confidence": 50,
+            "original_input": user_input,
+            "suggestions": [user_input.title()],
+            "correction_type": "no_correction_needed"
+        }

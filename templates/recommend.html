@@ -13,13 +13,27 @@
 
     <div class="recommend-form-container">
         <form id="recommendForm" class="recommend-form">
-            <div class="input-group">
-                <input type="text" class="form-control comic-input" id="movieTitle" 
-                       placeholder="Enter a movie you loved (e.g., 'Inception', 'The Dark Knight')..." required>
-                <button class="btn comic-btn-primary" type="submit">
-                    <i class="fas fa-magic me-2"></i>
-                    Get Recommendations
-                </button>
+            <div class="input-group-wrapper">
+                <div class="input-group">
+                    <input type="text" class="form-control comic-input" id="movieTitle" 
+                           placeholder="Enter a movie you loved (e.g., 'Inception', 'The Dark Knight')..." 
+                           autocomplete="off" required>
+                    <button class="btn comic-btn-primary" type="submit">
+                        <i class="fas fa-magic me-2"></i>
+                        Get Recommendations
+                    </button>
+                </div>
+                
+                <!-- Spell Correction Suggestions -->
+                <div id="spellSuggestions" class="spell-suggestions" style="display: none;">
+                    <div class="suggestion-header">
+                        <i class="fas fa-spell-check"></i>
+                        <span id="suggestionText">Did you mean:</span>
+                    </div>
+                    <div id="suggestionButtons" class="suggestion-buttons">
+                        <!-- Suggestion buttons will be populated here -->
+                    </div>
+                </div>
             </div>
         </form>
     </div>
@@ -103,6 +117,146 @@
 {% block scripts %}
 <script>
 let currentSelectedMovieId = null;
+let spellCheckTimeout = null;
+let lastCheckedInput = '';
+
+// Add spell check functionality
+document.getElementById('movieTitle').addEventListener('input', function(e) {
+    const input = e.target.value.trim();
+    
+    // Clear previous timeout
+    if (spellCheckTimeout) {
+        clearTimeout(spellCheckTimeout);
+    }
+    
+    // Hide suggestions if input is too short or same as last checked
+    if (input.length < 3 || input === lastCheckedInput) {
+        hideSpellSuggestions();
+        return;
+    }
+    
+    // Debounce spell check requests
+    spellCheckTimeout = setTimeout(() => {
+        checkSpelling(input);
+    }, 800); // Wait 800ms after user stops typing
+});
+
+async function checkSpelling(input) {
+    try {
+        lastCheckedInput = input;
+        
+        const response = await fetch('/api/spell-correct', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ user_input: input })
+        });
+        
+        if (!response.ok) {
+            console.warn('Spell check failed:', response.status);
+            return;
+        }
+        
+        const data = await response.json();
+        
+        // Only show suggestions if there's a correction or confidence is high
+        if (data.correction_type !== 'no_correction_needed' && data.confidence > 60) {
+            showSpellSuggestions(data);
+        } else {
+            hideSpellSuggestions();
+        }
+        
+    } catch (error) {
+        console.warn('Spell check error:', error);
+        hideSpellSuggestions();
+    }
+}
+
+function showSpellSuggestions(data) {
+    const suggestionsDiv = document.getElementById('spellSuggestions');
+    const suggestionText = document.getElementById('suggestionText');
+    const suggestionButtons = document.getElementById('suggestionButtons');
+    
+    // Update suggestion text based on correction type
+    if (data.correction_type === 'spelling_error') {
+        suggestionText.textContent = 'Did you mean:';
+    } else if (data.correction_type === 'partial_match') {
+        suggestionText.textContent = 'Complete title:';
+    } else {
+        suggestionText.textContent = 'Suggestions:';
+    }
+    
+    // Clear previous suggestions
+    suggestionButtons.innerHTML = '';
+    
+    // Add primary suggestion (corrected title)
+    if (data.corrected_title && data.corrected_title !== data.original_input) {
+        const btn = createSuggestionButton(data.corrected_title, data.confidence, true);
+        suggestionButtons.appendChild(btn);
+    }
+    
+    // Add additional suggestions if available
+    if (data.suggestions && data.suggestions.length > 0) {
+        data.suggestions.forEach(suggestion => {
+            if (suggestion !== data.corrected_title && suggestion !== data.original_input) {
+                const btn = createSuggestionButton(suggestion, data.confidence - 10, false);
+                suggestionButtons.appendChild(btn);
+            }
+        });
+    }
+    
+    // Show suggestions if we have any
+    if (suggestionButtons.children.length > 0) {
+        suggestionsDiv.style.display = 'block';
+    }
+}
+
+function createSuggestionButton(title, confidence, isPrimary) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `suggestion-btn ${isPrimary ? 'primary' : 'secondary'}`;
+    btn.onclick = () => applySuggestion(title);
+    
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'suggestion-title';
+    titleSpan.textContent = title;
+    
+    const confidenceSpan = document.createElement('span');
+    confidenceSpan.className = 'suggestion-confidence';
+    confidenceSpan.textContent = `${Math.round(confidence)}%`;
+    
+    btn.appendChild(titleSpan);
+    btn.appendChild(confidenceSpan);
+    
+    return btn;
+}
+
+function applySuggestion(title) {
+    document.getElementById('movieTitle').value = title;
+    hideSpellSuggestions();
+    
+    // Clear the timeout and update last checked input
+    if (spellCheckTimeout) {
+        clearTimeout(spellCheckTimeout);
+    }
+    lastCheckedInput = title;
+}
+
+function hideSpellSuggestions() {
+    document.getElementById('spellSuggestions').style.display = 'none';
+}
+
+// Hide suggestions when clicking outside
+document.addEventListener('click', function(e) {
+    const suggestionsDiv = document.getElementById('spellSuggestions');
+    const inputField = document.getElementById('movieTitle');
+    
+    if (!suggestionsDiv.contains(e.target) && e.target !== inputField) {
+        hideSpellSuggestions();
+    }
+});
 
 document.getElementById('recommendForm').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -475,6 +629,110 @@ function resetRecommendForm() {
     font-style: italic;
 }
 
+/* Spell Correction Suggestions */
+.input-group-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.spell-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg-secondary);
+    border: 2px solid var(--accent-yellow);
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    padding: 1rem;
+}
+
+.suggestion-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--accent-yellow);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.suggestion-header i {
+    font-size: 1rem;
+}
+
+.suggestion-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.suggestion-btn {
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+}
+
+.suggestion-btn:hover {
+    border-color: var(--accent-yellow);
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+    transform: translateY(-2px);
+}
+
+.suggestion-btn.primary {
+    border-color: var(--accent-yellow);
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.suggestion-btn.primary:hover {
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+}
+
+.suggestion-title {
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.suggestion-confidence {
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+    padding: 0.2rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+.suggestion-btn:hover .suggestion-title {
+    color: var(--bg-primary);
+}
+
+.suggestion-btn:hover .suggestion-confidence {
+    background: var(--bg-primary);
+    color: var(--accent-yellow);
+}
+
+/* Input field adjustments */
+.comic-input:focus + .spell-suggestions {
+    border-color: var(--accent-yellow);
+}
+
+.input-group {
+    position: relative;
+    z-index: 1;
+}
+
 @media (max-width: 768px) {
     .target-movie-info {
         flex-direction: column;
@@ -488,6 +746,15 @@ function resetRecommendForm() {
     
     .movie-selection-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .suggestion-buttons {
+        flex-direction: column;
+    }
+    
+    .suggestion-btn {
+        justify-content: space-between;
+        width: 100%;
     }
     
     .mood-matched-grid {

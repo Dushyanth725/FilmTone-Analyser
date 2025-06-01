@@ -378,6 +378,39 @@ def newly_released():
 def recommend():
     return render_template('recommend.html')
 
+@app.route('/api/spell-correct', methods=['POST'])
+@login_required
+def api_spell_correct():
+    try:
+        data = request.get_json()
+        user_input = data.get('user_input', '').strip()
+        
+        if not user_input:
+            return jsonify({'error': 'Input is required'}), 400
+        
+        # Get spell correction from Gemini
+        correction_result = gemini_service.correct_movie_spelling(user_input)
+        
+        # If we have a high confidence correction, also search TMDB to verify
+        if correction_result.get('confidence', 0) > 70:
+            corrected_title = correction_result.get('corrected_title', user_input)
+            tmdb_results = tmdb_service.search_movies(corrected_title)
+            
+            if tmdb_results:
+                # Add TMDB verification
+                correction_result['tmdb_verified'] = True
+                correction_result['tmdb_results'] = tmdb_results[:3]  # Top 3 matches
+            else:
+                # Lower confidence if TMDB doesn't find the corrected title
+                correction_result['confidence'] = max(50, correction_result.get('confidence', 0) - 20)
+                correction_result['tmdb_verified'] = False
+        
+        return jsonify(correction_result)
+        
+    except Exception as e:
+        logging.error(f"Error in spell correction API: {e}")
+        return jsonify({'error': 'Spell correction failed'}), 500
+
 @app.route('/api/recommend-worldwide', methods=['POST'])
 @login_required
 def api_recommend_worldwide():
