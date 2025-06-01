@@ -12,6 +12,7 @@ class GeminiService:
         if self.api_key:
             try:
                 import google.generativeai as genai
+                self.genai = genai
                 genai.configure(api_key=self.api_key)
                 self.model = genai.GenerativeModel('gemini-1.5-flash')
                 logging.info("Gemini service initialized successfully")
@@ -19,8 +20,10 @@ class GeminiService:
                 logging.error(f"Failed to initialize Gemini service: {e}")
                 # Use direct API calls as fallback
                 self.model = None
+                self.genai = None
         else:
             logging.info("Gemini API key not provided, using enhanced fallback analysis")
+            self.genai = None
     
     def analyze_movie_mood(self, movie_data: Dict) -> Dict:
         """Analyze a movie's mood and emotional characteristics"""
@@ -365,8 +368,13 @@ Why: <short reason>
             current_month = datetime.now().strftime("%B %Y")
             
             # Initialize Gemini
-            genai.configure(api_key=self.api_key)
-            model = genai.GenerativeModel('gemini-pro')
+            if self.genai:
+                self.genai.configure(api_key=self.api_key)
+                model = self.genai.GenerativeModel('gemini-pro')
+            else:
+                import google.generativeai as genai
+                genai.configure(api_key=self.api_key)
+                model = genai.GenerativeModel('gemini-pro')
             
             prompt = f"""
             List all major movies that were released in {current_month} across all film industries worldwide.
@@ -411,4 +419,163 @@ Why: <short reason>
             
         except Exception as e:
             logging.error(f"Error getting current month movies from Gemini: {e}")
+            return []
+
+    def analyze_user_preferences_and_recommend(self, liked_movies: List[Dict]) -> List[Dict]:
+        """Analyze user's liked movies and provide personalized recommendations"""
+        if not liked_movies:
+            return []
+            
+        if self.model:
+            try:
+                return self._gemini_personalized_recommendations(liked_movies)
+            except Exception as e:
+                logging.error(f"Gemini personalized recommendations failed: {e}")
+                return self._fallback_personalized_recommendations(liked_movies)
+        else:
+            return self._fallback_personalized_recommendations(liked_movies)
+    
+    def _gemini_personalized_recommendations(self, liked_movies: List[Dict]) -> List[Dict]:
+        """Use Gemini AI for sophisticated personalized recommendations"""
+        try:
+            # Prepare the user's movie data for analysis
+            movie_data_text = ""
+            for i, movie in enumerate(liked_movies[-10:], 1):  # Analyze last 10 liked movies
+                genres = movie.get('genre_ids', [])
+                genre_text = ', '.join([str(g) for g in genres]) if genres else "Unknown"
+                
+                movie_data_text += f"""
+{i}. "{movie.get('title', 'Unknown')}"
+   - Genres: {genre_text}
+   - Overview: {movie.get('overview', 'No overview available')[:200]}...
+   - Rating: {movie.get('vote_average', 'N/A')}
+   - Release Year: {movie.get('release_date', 'Unknown')[:4] if movie.get('release_date') else 'Unknown'}
+"""
+
+            prompt = f"""You are a movie recommendation engine that specializes in analyzing a user's emotional and cinematic preferences based on the movies they liked. Your goal is to provide a list of highly personalized movie suggestions.
+
+Analyze the following liked movies by the user:
+{movie_data_text}
+
+Your task:
+1. Extract the dominant genres, emotional tone (mood), and storytelling style.
+2. Identify patterns or unique elements (e.g., slow-burn thrillers, morally grey characters, strong female leads, minimalist visuals, nostalgic tone, etc.).
+3. Recommend 6-8 movies that:
+   - Match or deeply resonate with the user's emotional and genre preferences.
+   - Include a mix of perfect matches, hidden gems, and bold suggestions that still align with the user's taste.
+   - Come from multiple countries if the user seems globally open.
+   - Are not already in the user's liked list.
+
+For each movie recommendation, include:
+- Match percentage (how closely it fits the user's taste)
+- Mood tags (e.g., nostalgic, tragic, adrenaline-fueled)
+- A short vibe connection line
+
+Format output as valid JSON array:
+[
+  {{
+    "title": "Movie Title",
+    "match_score": "92%",
+    "genre": ["Thriller", "Mystery"],
+    "country": "France",
+    "mood_tags": ["psychological", "suspenseful", "slow-burn"],
+    "vibe_reason": "Shares the emotional ambiguity and pacing of your liked films"
+  }}
+]
+
+Respond only with valid JSON array, no additional text."""
+
+            response = self.model.generate_content(prompt)
+            
+            if response and hasattr(response, 'text'):
+                import json
+                try:
+                    # Clean up the response text
+                    response_text = response.text.strip()
+                    # Remove any markdown formatting
+                    if response_text.startswith('```json'):
+                        response_text = response_text[7:]
+                    if response_text.endswith('```'):
+                        response_text = response_text[:-3]
+                    
+                    recommendations = json.loads(response_text.strip())
+                    
+                    # Validate and format the recommendations
+                    formatted_recommendations = []
+                    for rec in recommendations[:8]:  # Limit to 8 recommendations
+                        if isinstance(rec, dict) and 'title' in rec:
+                            formatted_recommendations.append({
+                                'title': rec.get('title', 'Unknown'),
+                                'match_score': rec.get('match_score', '75%'),
+                                'genres': rec.get('genre', []),
+                                'country': rec.get('country', 'Unknown'),
+                                'mood_tags': rec.get('mood_tags', []),
+                                'vibe_reason': rec.get('vibe_reason', 'Recommended based on your preferences'),
+                                'ai_powered': True
+                            })
+                    
+                    logging.info(f"Generated {len(formatted_recommendations)} AI-powered recommendations")
+                    return formatted_recommendations
+                    
+                except json.JSONDecodeError as e:
+                    logging.error(f"Failed to parse Gemini recommendations JSON: {e}")
+                    return []
+            else:
+                logging.error("No response from Gemini for personalized recommendations")
+                return []
+                
+        except Exception as e:
+            logging.error(f"Error in Gemini personalized recommendations: {e}")
+            return []
+    
+    def _fallback_personalized_recommendations(self, liked_movies: List[Dict]) -> List[Dict]:
+        """Enhanced fallback recommendations when Gemini is not available"""
+        try:
+            from collections import Counter
+            
+            # Analyze user's genre preferences
+            all_genres = []
+            for movie in liked_movies:
+                if movie.get('genre_ids'):
+                    all_genres.extend(movie['genre_ids'])
+            
+            if not all_genres:
+                return []
+            
+            # Get top genres and create intelligent recommendations
+            top_genres = [genre for genre, count in Counter(all_genres).most_common(3)]
+            
+            # Create mood-based recommendations based on genre patterns
+            recommendations = []
+            
+            # Genre mapping for mood inference
+            genre_moods = {
+                28: ["action-packed", "thrilling", "adrenaline"],  # Action
+                35: ["lighthearted", "humorous", "uplifting"],     # Comedy
+                18: ["emotional", "dramatic", "character-driven"], # Drama
+                27: ["suspenseful", "dark", "intense"],           # Horror
+                10749: ["romantic", "emotional", "heartwarming"], # Romance
+                53: ["tense", "psychological", "gripping"],       # Thriller
+                878: ["futuristic", "thought-provoking", "innovative"], # Sci-Fi
+                9648: ["mysterious", "intriguing", "cerebral"]    # Mystery
+            }
+            
+            for i, genre in enumerate(top_genres):
+                mood_tags = genre_moods.get(genre, ["engaging", "captivating"])
+                
+                recommendations.append({
+                    'title': f"Curated Selection {i+1}",
+                    'match_score': f"{85 - i*5}%",
+                    'genres': [genre],
+                    'country': 'Various',
+                    'mood_tags': mood_tags,
+                    'vibe_reason': f"Matches your preference for {mood_tags[0]} films",
+                    'ai_powered': False,
+                    'fallback': True
+                })
+            
+            return recommendations
+            
+        except Exception as e:
+            logging.error(f"Error in fallback personalized recommendations: {e}")
             return []

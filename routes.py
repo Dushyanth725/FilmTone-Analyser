@@ -116,38 +116,52 @@ def home():
         
         # Get AI-powered personalized recommendations based on user's liked movies
         recommended_movies = []
-        if liked_movies:
-            # Analyze user's movie preferences using AI
-            user_mood_preferences = _analyze_user_movie_preferences(liked_movies)
-            
-            # Get recommendations based on mood analysis
-            for movie_data in liked_movies[-3:]:  # Analyze last 3 liked movies
-                try:
-                    # Get detailed movie info for analysis
-                    movie_details = tmdb_service.get_movie_details(movie_data['movie_id'])
-                    if movie_details:
-                        # Analyze the movie's mood
-                        mood_analysis = gemini_service.analyze_movie_mood(movie_details)
-                        
-                        # Get mood-based recommendations
-                        mood_recommendations = tmdb_service.get_mood_based_recommendations(mood_analysis, movie_details)
-                        if mood_recommendations:
-                            recommended_movies.extend(mood_recommendations[:5])  # Add top 5 per movie
-                except Exception as e:
-                    logging.warning(f"Failed to get AI recommendations for movie {movie_data.get('title')}: {e}")
-                    # Fallback to similar movies
-                    similar_movies = tmdb_service.get_similar_movies(movie_data['movie_id'])
-                    if similar_movies:
-                        recommended_movies.extend(similar_movies[:3])
+        ai_recommendations = []
         
-        # If no personalized recommendations, get intelligent genre-based recommendations
-        if not recommended_movies:
-            if liked_movies:
+        if liked_movies:
+            # Use the new intelligent Gemini-powered recommendation system
+            try:
+                # Convert liked movie data to the format expected by Gemini service
+                liked_movies_data = []
+                for movie in liked_movies:
+                    movie_dict = movie.to_dict() if hasattr(movie, 'to_dict') else movie
+                    liked_movies_data.append(movie_dict)
+                
+                # Get personalized recommendations from Gemini AI
+                ai_recommendations = gemini_service.analyze_user_preferences_and_recommend(liked_movies_data)
+                
+                if ai_recommendations:
+                    # Convert AI recommendations to actual movie data from TMDB
+                    for ai_rec in ai_recommendations[:8]:  # Limit to 8 recommendations
+                        try:
+                            # Search for the recommended movie in TMDB
+                            search_results = tmdb_service.search_movies(ai_rec['title'])
+                            if search_results:
+                                movie = search_results[0]  # Take the first/best match
+                                # Add AI recommendation metadata to the movie
+                                movie['ai_powered'] = True
+                                movie['match_score'] = ai_rec.get('match_score', '75%')
+                                movie['mood_tags'] = ai_rec.get('mood_tags', [])
+                                movie['vibe_reason'] = ai_rec.get('vibe_reason', 'Recommended based on your preferences')
+                                movie['recommendation_country'] = ai_rec.get('country', 'Unknown')
+                                recommended_movies.append(movie)
+                        except Exception as e:
+                            logging.warning(f"Failed to fetch TMDB data for AI recommendation '{ai_rec['title']}': {e}")
+                
+                logging.info(f"Generated {len(recommended_movies)} personalized AI recommendations")
+                
+            except Exception as e:
+                logging.warning(f"Failed to get AI-powered recommendations: {e}")
+        
+        # If no AI recommendations, fall back to genre-based intelligent recommendations
+        if not recommended_movies and liked_movies:
+            try:
                 # Extract genres from liked movies and get intelligent recommendations
                 preferred_genres = []
                 for movie in liked_movies:
-                    if movie.get('genre_ids'):
-                        preferred_genres.extend(movie['genre_ids'])
+                    movie_dict = movie.to_dict() if hasattr(movie, 'to_dict') else movie
+                    if movie_dict.get('genre_ids'):
+                        preferred_genres.extend(movie_dict['genre_ids'])
                 
                 if preferred_genres:
                     from collections import Counter
@@ -155,9 +169,12 @@ def home():
                     top_genres = [genre for genre, count in Counter(preferred_genres).most_common(3)]
                     genre_movies = tmdb_service.get_movies_by_genre(top_genres)
                     recommended_movies.extend(genre_movies[:15])
-            
-            # If still no recommendations, use trending movies with intelligent filtering
-            if not recommended_movies and trending_movies:
+                    logging.info(f"Generated {len(recommended_movies)} genre-based recommendations")
+            except Exception as e:
+                logging.warning(f"Failed to get genre-based recommendations: {e}")
+        
+        # If still no recommendations, use trending movies as fallback
+        if not recommended_movies and trending_movies:
                 recommended_movies = trending_movies[:15]
         
         # Remove duplicates and prioritize by user preference similarity

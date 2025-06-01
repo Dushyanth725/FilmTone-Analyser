@@ -1,0 +1,106 @@
+ou want Gemini AI to analyze the user's liked movies → understand their genre, mood, country, vibe, and more → then give new recommendations that feel like spiritual siblings of the user's favorites. This will power your homepage “Recommended For You” section — and it needs to feel personal, cinematic, and smart.
+
+💬 Prompt Template (HIGHLY DETAILED, plug into Gemini API)
+plaintext
+Copy
+Edit
+You are a movie recommendation engine that specializes in analyzing a user's emotional and cinematic preferences based on the movies they liked. Your goal is to provide a list of highly personalized movie suggestions for the homepage of a movie app.
+
+Analyze the following liked movies by the user:
+
+<<PASTE USER LIKED MOVIES LIST WITH TITLES, GENRES, OVERVIEW, COUNTRY, YEAR, MOOD (IF AVAILABLE)>>
+
+Your task:
+1. Extract the **dominant genres, emotional tone (mood), country/language preferences**, and **storytelling style**.
+2. Identify **patterns or unique elements** (e.g., slow-burn thrillers, morally grey characters, strong female leads, minimalist visuals, nostalgic tone, etc.).
+3. Recommend 6–8 **movies** that:
+   - Match or deeply resonate with the user's emotional and genre preferences.
+   - Include a mix of **perfect matches**, **hidden gems**, and **bold suggestions** that still align with the user’s taste.
+   - Come from **multiple countries** if the user seems globally open.
+   - Are **not already liked** or watched by the user.
+
+Also, for each movie recommendation, include:
+- **Match percentage** (how closely it fits the user’s taste)
+- **Mood tags** (e.g., nostalgic, tragic, adrenaline-fueled)
+- A short **vibe connection** line (e.g., "If you loved the moral tension in 'Prisoners', this is your next obsession")
+
+Format output as:
+[
+  {
+    "title": "Movie Title",
+    "match_score": "92%",
+    "genre": ["Thriller", "Mystery"],
+    "country": "France",
+    "mood_tags": ["psychological", "suspenseful", "slow-burn"],
+    "vibe_reason": "Shares the emotional ambiguity and pacing of 'The Guilty'"
+  },
+  ...
+]
+
+Respond only with JSON.
+🔄 How to Use This in Your App
+✅ Step-by-Step Integration Logic:
+When a user likes a movie, immediately store these details in Firebase:
+
+Title, TMDB ID, genres, country, overview, mood (optional)
+
+Every time they like a new movie, re-send the updated list to Gemini using the above prompt.
+
+Parse the Gemini response, take the JSON, and update the “Recommended For You” carousel in real-time.
+
+Add a fallback option: if Gemini doesn't return results, use your existing genre + mood matching engine.
+
+🔧 Bonus: Auto-Fill Gemini Data (Optional)
+If mood/country isn't tagged, auto-fill using TMDB + small NLP script:
+
+python
+Copy
+Edit
+# Auto mood tagging (simplified)
+from textblob import TextBlob
+
+def extract_mood(overview):
+    blob = TextBlob(overview)
+    sentiment = blob.sentiment.polarity
+    if sentiment > 0.3:
+        return "uplifting"
+    elif sentiment < -0.3:
+        return "dark"
+    else:
+        return "neutral"
+🔁 Example Prompt with Data
+plaintext
+Copy
+Edit
+Analyze the user's liked movies:
+
+1. "The Guilty" - Genre: Thriller, Crime - Country: Denmark - Overview: A demoted police officer... - Mood: Tense, Claustrophobic
+2. "Theeran" - Genre: Action, Crime, Drama - Country: India - Mood: Realistic, Gritty, Investigative
+3. "Witness for the Prosecution" - Genre: Mystery, Courtroom - Country: UK - Mood: Twisty, Dramatic
+
+Give recommendations as JSON as described before.
+When Gemini reads a prompt like this, it’ll deliver pure 🔥 personalized suggestions like:
+
+json
+Copy
+Edit
+[
+  {
+    "title": "Prisoners",
+    "match_score": "95%",
+    "genre": ["Thriller", "Crime"],
+    "country": "USA",
+    "mood_tags": ["tense", "morally complex"],
+    "vibe_reason": "Gripping tone and personal stakes, like 'The Guilty'"
+  },
+  ...
+]
+Let me know if you want this automated inside Replit + Firebase, or want to see the full code for auto-updating the homepage UI when the response arrives!
+
+
+
+
+
+
+
+
