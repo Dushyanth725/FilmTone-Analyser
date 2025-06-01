@@ -50,10 +50,6 @@ def login():
         user = User.query.filter_by(username=username).first()
         
         if user and user.check_password(password):
-            if not user.is_phone_verified:
-                flash('Please verify your phone number first.', 'error')
-                return redirect(url_for('signup'))
-            
             login_user(user)
             next_page = request.args.get('next')
             return redirect(next_page or url_for('home'))
