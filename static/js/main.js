@@ -662,6 +662,156 @@ function viewUserProfile(username) {
     window.location.href = `/user/${username}`;
 }
 
+// Social Media Sharing Functions
+function shareMovie(movieId) {
+    if (!currentMovieData) {
+        showToast('Movie data not available for sharing', 'error');
+        return;
+    }
+    
+    const movie = currentMovieData;
+    showSocialShareModal(movie);
+}
+
+function showSocialShareModal(movie) {
+    const posterUrl = movie.poster_path 
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : 'https://via.placeholder.com/500x750/333/fff?text=No+Poster';
+    
+    const shareUrl = `${window.location.origin}/movie/${movie.id}`;
+    const shareText = `Check out "${movie.title}" on ROLLIT! 🎬\n\n${movie.overview ? movie.overview.substring(0, 150) + '...' : 'Amazing movie recommendation!'}`;
+    const hashtags = 'ROLLIT,MovieRecommendation,Cinema';
+    
+    // Create share modal
+    const modalHtml = `
+        <div class="modal fade" id="shareModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title">
+                            <i class="fas fa-share-alt text-warning me-2"></i>Share "${movie.title}"
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-4">
+                            <div class="col-4">
+                                <img src="${posterUrl}" alt="${movie.title}" class="img-fluid rounded">
+                            </div>
+                            <div class="col-8">
+                                <h6 class="text-warning">${movie.title}</h6>
+                                <p class="text-secondary small mb-2">Rating: ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}/10</p>
+                                <p class="small">${movie.overview ? movie.overview.substring(0, 120) + '...' : 'Great movie recommendation!'}</p>
+                            </div>
+                        </div>
+                        
+                        <h6 class="mb-3">Share on social media:</h6>
+                        <div class="share-buttons">
+                            <button class="btn btn-primary me-2 mb-2" onclick="shareToFacebook('${shareUrl}', '${encodeURIComponent(shareText)}')">
+                                <i class="fab fa-facebook-f me-2"></i>Facebook
+                            </button>
+                            <button class="btn btn-info me-2 mb-2" onclick="shareToTwitter('${shareUrl}', '${encodeURIComponent(shareText)}', '${hashtags}')">
+                                <i class="fab fa-twitter me-2"></i>Twitter
+                            </button>
+                            <button class="btn btn-success me-2 mb-2" onclick="shareToWhatsApp('${encodeURIComponent(shareText)}', '${shareUrl}')">
+                                <i class="fab fa-whatsapp me-2"></i>WhatsApp
+                            </button>
+                            <button class="btn btn-secondary me-2 mb-2" onclick="shareToLinkedIn('${shareUrl}', '${encodeURIComponent(shareText)}')">
+                                <i class="fab fa-linkedin me-2"></i>LinkedIn
+                            </button>
+                            <button class="btn btn-danger me-2 mb-2" onclick="shareToReddit('${shareUrl}', '${encodeURIComponent(movie.title)}')">
+                                <i class="fab fa-reddit me-2"></i>Reddit
+                            </button>
+                            <button class="btn btn-dark me-2 mb-2" onclick="shareToTelegram('${encodeURIComponent(shareText)}', '${shareUrl}')">
+                                <i class="fab fa-telegram me-2"></i>Telegram
+                            </button>
+                        </div>
+                        
+                        <hr class="border-secondary my-4">
+                        
+                        <h6 class="mb-3">Copy link to share:</h6>
+                        <div class="input-group">
+                            <input type="text" class="form-control bg-secondary text-light border-secondary" 
+                                   id="shareUrlInput" value="${shareUrl}" readonly>
+                            <button class="btn btn-warning" onclick="copyShareLink()">
+                                <i class="fas fa-copy me-1"></i>Copy
+                            </button>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <small class="text-secondary">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Share this movie recommendation with your friends and discover movies together!
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('shareModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('shareModal'));
+    modal.show();
+}
+
+function shareToFacebook(url, text) {
+    const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${text}`;
+    window.open(shareUrl, '_blank', 'width=600,height=400');
+}
+
+function shareToTwitter(url, text, hashtags) {
+    const shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${text}&hashtags=${hashtags}`;
+    window.open(shareUrl, '_blank', 'width=600,height=400');
+}
+
+function shareToWhatsApp(text, url) {
+    const shareUrl = `https://wa.me/?text=${text}%20${encodeURIComponent(url)}`;
+    window.open(shareUrl, '_blank');
+}
+
+function shareToLinkedIn(url, text) {
+    const shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}&summary=${text}`;
+    window.open(shareUrl, '_blank', 'width=600,height=400');
+}
+
+function shareToReddit(url, title) {
+    const shareUrl = `https://reddit.com/submit?url=${encodeURIComponent(url)}&title=${title}`;
+    window.open(shareUrl, '_blank', 'width=600,height=400');
+}
+
+function shareToTelegram(text, url) {
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`;
+    window.open(shareUrl, '_blank');
+}
+
+function copyShareLink() {
+    const input = document.getElementById('shareUrlInput');
+    input.select();
+    input.setSelectionRange(0, 99999); // For mobile devices
+    
+    try {
+        document.execCommand('copy');
+        showToast('Link copied to clipboard!', 'success');
+    } catch (err) {
+        // Fallback for modern browsers
+        navigator.clipboard.writeText(input.value).then(() => {
+            showToast('Link copied to clipboard!', 'success');
+        }).catch(() => {
+            showToast('Failed to copy link', 'error');
+        });
+    }
+}
+
 // Export functions for use in other scripts
 window.showMovieDetails = showMovieDetails;
 window.likeMovie = likeMovie;

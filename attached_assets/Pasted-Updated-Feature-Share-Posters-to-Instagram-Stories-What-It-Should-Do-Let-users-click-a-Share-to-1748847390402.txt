@@ -1,0 +1,90 @@
+Updated Feature: Share Posters to Instagram Stories
+✅ What It Should Do:
+Let users click a "Share to Insta Story" button under any poster
+
+Auto-generate a story-ready image:
+
+Use the movie poster from OMDb
+
+Add overlay text like:
+
+"🔥 Must Watch"
+
+"🎥 Recommended by AI"
+
+"🧠 Gemini Match: 92%"
+
+Share this image via Instagram story sharing intent
+
+For web, trigger a downloadable story image
+
+For mobile/PWA, open Instagram story share intent (if possible)
+
+🧠 COPY-PASTE THIS INTO REPLIT AI:
+txt
+Copy
+Edit
+🔧 Replit AI — Enhance the movie app with this new feature:
+
+Add a "Share on Instagram Story" button below each movie poster on the homepage and movie details page.
+
+Here’s what this feature should do:
+
+1. ✅ When the button is clicked:
+   - Fetch the poster image of the selected movie (from OMDb)
+   - Generate a story-sized image (1080x1920 px) with:
+     - The movie poster centered
+     - Overlay text at top and bottom, like:
+       - "🔥 Gemini recommends this"
+       - "🎥 {Movie Title}"
+       - "💥 Must Watch!"
+       - "AI Match Score: 91%"
+
+2. 🖼️ Use a canvas or image editor library in JavaScript (like `html2canvas`, `dom-to-image`, or Python's `Pillow` for backend) to generate this final story image.
+
+3. 📲 For mobile users:
+   - Trigger Instagram’s story intent if on Android or iOS via share API (if possible)
+   - Fallback to "Download Image" with instructions to upload it manually
+
+4. 💻 For web:
+   - Provide a "Download Story Image" option so users can post manually to Instagram
+
+5. 🛠️ Bonus:
+   - Add a toggle to switch between multiple caption styles
+   - Style the image with black/yellow/white theme like the app
+
+Make sure:
+- The images are properly sized (1080x1920)
+- Text is readable and positioned for Instagram story standards
+- Poster maintains high resolution
+
+Final Result = A "Share to Insta Story" button that generates a beautiful poster+heading combo, ready for download or social sharing.
+
+🔍 Example Output Image (Structure):
+Top Text: "🔥 Gemini Recommends This"
+![Movie Poster Image]
+Bottom Text: "🎬 Don’t Miss This" or "🧠 Vibe Match: 91%"
+
+✨ Bonus:
+If you're using Python backend, you can use Pillow to generate the story image.
+
+python
+Copy
+Edit
+from PIL import Image, ImageDraw, ImageFont
+
+def create_story_image(poster_url, title, score):
+    # Download and open poster
+    poster = Image.open(requests.get(poster_url, stream=True).raw).resize((1080, 1600))
+    bg = Image.new("RGB", (1080, 1920), (0, 0, 0))
+    bg.paste(poster, (0, 160))
+
+    draw = ImageDraw.Draw(bg)
+    font = ImageFont.truetype("arial.ttf", 60)
+    draw.text((50, 50), "🔥 Gemini Recommends", font=font, fill="white")
+    draw.text((50, 1800), f"{title} - AI Match: {score}%", font=font, fill="yellow")
+
+    bg.save("story_output.jpg")
+Want me to generate this feature fully for your current code setup (React, Django, Flask, etc.)? Just tell me what you're using.
+
+Let’s make this Insta-famous! 🚀📲
