@@ -1,0 +1,162 @@
+Problem Summary:
+This means your app is trying to call the TMDB API, but the remote server (TMDB) is shutting the connection — likely due to:
+
+Too many requests in a short time (rate-limited).
+
+Weak internet or VPN/ISP-level interference.
+
+Incorrect SSL or HTTP headers.
+
+You’re running it on mobile hotspot or dynamic IP (TMDB might hate that sometimes).
+
+✅ LET’S FIX THIS STEP-BY-STEP
+✅ STEP 1: Double-check your TMDB API Key
+Make sure you don’t have extra spaces or broken values.
+
+python
+Copy
+Edit
+TMDB_API_KEY = "f67d0a6797c96e2cb8c37f1e261fa84c"
+If this is showing in the browser/network logs, move it to a .env file for safety.
+
+✅ STEP 2: Add timeout and Retry Logic in Your API Calls
+Add a retry handler using requests:
+
+python
+Copy
+Edit
+import requests
+from requests.adapters import HTTPAdapter
+from requests.packages.urllib3.util.retry import Retry
+
+# Create a session
+session = requests.Session()
+retry = Retry(connect=3, backoff_factor=1)
+adapter = HTTPAdapter(max_retries=retry)
+session.mount('https://', adapter)
+
+def fetch_tmdb_data(url, params={}):
+    try:
+        response = session.get(url, params=params, timeout=10)
+        response.raise_for_status()
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        print("TMDB request failed:", e)
+        return None
+Then call:
+
+python
+Copy
+Edit
+data = fetch_tmdb_data("https://api.themoviedb.org/3/movie/upcoming", {
+    "api_key": TMDB_API_KEY,
+    "region": "US",
+    "include_adult": True
+})
+✅ STEP 3: Fix for Mobile Devices or Local Network Hosting
+Sometimes Flask runs on:
+
+plaintext
+Copy
+Edit
+127.0.0.1:5000
+But your phone accesses via:
+
+plaintext
+Copy
+Edit
+192.168.x.x:5000
+👉 In main.py, make sure to run with:
+
+python
+Copy
+Edit
+app.run(debug=True, host='0.0.0.0', port=5000)
+So all devices can connect without "connection closed" errors.
+
+✅ STEP 4: Required Installations for APK + Hosting
+Here’s the full list of dependencies:
+
+📦 Install all at once:
+
+bash
+Copy
+Edit
+pip install flask flask-cors requests python-dotenv gunicorn
+For Android APK packaging (using Kivy or BeeWare):
+
+If you’re using Kivy:
+
+bash
+Copy
+Edit
+pip install kivy buildozer
+Then initialize:
+
+bash
+Copy
+Edit
+buildozer init
+buildozer -v android debug
+✅ STEP 5: Final Directory Checklist
+Ensure your structure is solid:
+
+plaintext
+Copy
+Edit
+/your-app
+│
+├── main.py
+├── requirements.txt
+├── .env  ← TMDB_API_KEY=yourkey
+├── static/
+│   ├── css/style.css
+│   ├── js/main.js
+│   └── uploads/movie-posters-bg.jpg
+├── templates/
+│   ├── login.html
+│   ├── signup.html
+│   └── home.html
+✅ STEP 6: Create requirements.txt for easy setup
+bash
+Copy
+Edit
+pip freeze > requirements.txt
+This lets others run:
+
+bash
+Copy
+Edit
+pip install -r requirements.txt
+✅ STEP 7: Localhost Works Without "Connection Closed"
+Make sure:
+
+You’re not calling TMDB too fast (try a 1–2 second delay between calls)
+
+You’ve not hardcoded broken URLs
+
+You’re not using old TLS or SSL libraries (keep Python ≥ 3.9+)
+
+✅ STEP 8: Flask Dev Hosting Done Right
+bash
+Copy
+Edit
+python main.py
+Or:
+
+bash
+Copy
+Edit
+gunicorn main:app
+To run it on production mode locally.
+
+🧪 TESTING EVERYTHING
+✅ Signup/Login
+✅ Static files loading
+✅ Homepage loads
+✅ TMDB calls working
+✅ No 404 favicon (add a /static/favicon.ico to avoid this)
+✅ Mobile device connects with correct IP
+✅ Converted to APK if needed
+
+If you still face ConnectionResetError, I can add a proxy rotation fallback or cache TMDB responses locally to avoid spammy re-fetching.
