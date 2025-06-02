@@ -139,10 +139,10 @@ class InstagramStoryService:
             subtitle_font = self._get_font(60)
             small_font = self._get_font(45)
             
-            # Top section text
+            # Top section text - matching your guide requirements
             top_texts = [
-                "🔥 Gemini Recommends",
-                "🎬 AI-Powered Pick"
+                "Just watched this 👀",
+                "🔥 Recommended by ROLLIT"
             ]
             
             # Movie title

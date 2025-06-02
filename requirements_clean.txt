@@ -1,0 +1,31 @@
+# ROLLIT Movie App Dependencies - APK Ready
+# Core Flask Framework
+Flask==3.1.1
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+Flask-CORS==6.0.0
+gunicorn==23.0.0
+
+# Database Support
+psycopg2-binary==2.9.10
+SQLAlchemy==2.0.41
+
+# Authentication & Security
+PyJWT==2.10.1
+email-validator==2.2.0
+Werkzeug==3.1.3
+
+# API & HTTP Requests
+requests==2.32.3
+urllib3==2.4.0
+
+# Google AI & APIs
+google-generativeai==0.8.5
+google-auth==2.40.2
+
+# Image Processing for Instagram Stories
+Pillow==10.4.0
+
+# Utilities
+click==8.2.1
+python-dotenv==1.0.1

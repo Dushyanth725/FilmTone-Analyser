@@ -1,0 +1,136 @@
+ Alright Vishwa, let’s recheck, fix, and launch your app across every step like a true dev champ. This mega prompt will:
+
+✅ Fix connection errors
+
+⚙️ Ensure all APIs (OMDB + Gemini) work
+
+💾 Use permanent SQL database
+
+📱 Be ready for APK conversion
+
+💻 Work smoothly on local hosting
+
+📤 Handle profile picture uploads
+
+📸 Enable Instagram story poster sharing
+
+🛠️ Reinstall all dependencies & fix any issues
+
+💣 COPY & PASTE THIS MEGA PROMPT TO YOUR AI (like Replit AI / Gemini AI):
+🔄 Replace YOUR_OMDB_KEY, YOUR_GEMINI_KEY, and others with your actual keys!
+
+🧠 Prompt Begins
+plaintext
+Copy
+Edit
+🔧 TASK: Rebuild my movie app with the following fixes and features. Ensure everything is working correctly without any internal server errors, connection issues, or database loss.
+
+---
+
+🎬 1. APIs and Movie Data:
+- Replace TMDB with OMDB API
+  - OMDB API Key: 57476d18
+- Use Gemini API (Google AI) to enhance mood-based movie recommendations.
+  - Gemini API Key: YOUR_GEMINI_KEY
+- Fetch **all movies released this month** based on current region and date (use time module).
+- Don’t filter by popularity; get every movie released.
+- Categorize into: Recommended, Trending, and New Releases.
+
+---
+
+💾 2. Database (Permanent):
+- Use SQLite or PostgreSQL with 100GB capability.
+- Save user data: `id`, `username`, `email`, `profile_pic`, `watch_history`, `mood_history`, `recommendation_data`
+- Store recommendations permanently in DB, not temp session.
+- Save every OMDB movie call response to database cache to reduce API usage.
+- Ensure no API key exposure. Users should **never** access or see my API key.
+
+---
+
+🌐 3. Hosting:
+- Host Django backend locally without connection errors (like connection attribute closed).
+- Make sure `ALLOWED_HOSTS = ['*']` in Django settings.
+- Install all required packages via:
+  ```bash
+  pip install -r requirements.txt
+List all dependencies needed in requirements.txt.
+
+📱 4. Convert to APK (Android):
+
+Use Chaquopy or BeeWare to wrap Django/Flask backend + HTML frontend into APK.
+
+Ensure SQLite database and static files are bundled correctly.
+
+Allow local hosting on Android emulator or real device.
+
+Add offline support if no internet (basic error page or cache).
+
+📤 5. Upload Profile Picture:
+
+Let users upload and update profile pictures.
+
+Save picture URLs in media/profile_pictures/
+
+Return clean message like: “✅ Profile updated!”
+
+Don’t show raw JSON. Display toast in frontend.
+
+📸 6. Instagram Poster Sharing:
+
+Auto-generate movie posters with:
+
+Movie name
+
+Heading: “Just watched this 👀”
+
+Allow sharing to Instagram stories with image and caption.
+
+Use any library (e.g., Pillow, instagrapi) for image manipulation and sharing.
+
+🧪 7. Test Checklist:
+✅ API connection (OMDB + Gemini)
+✅ Local server runs without errors
+✅ Profile pic upload working
+✅ Permanent DB saves data
+✅ No raw error messages
+✅ Works in VS Code without "connection lost"
+✅ APK build runs app with offline mode
+✅ Instagram story sharing of posters
+✅ Newly released movies this month showing up
+
+📥 8. Final Step:
+
+Create a script app_launcher.py that:
+
+Installs missing dependencies
+
+Starts Django server
+
+Checks DB connection
+
+Prints: “✅ App is ready!”
+
+💥 Final goal: Build this as a reliable, full-stack movie app with long-term storage, solid UX, real-time AI suggestions, and mobile + web support. Fix all crashes, all connection errors, and ensure it's dev-friendly.
+
+Now recheck, build, test, and clean the code with permanent fixes.
+
+yaml
+Copy
+Edit
+
+---
+
+## ✅ Bonus: After That Prompt
+
+If you run into:
+- **Django issues** ➜ I’ll help you clean up settings.
+- **APK packaging** ➜ I’ll give exact `Chaquopy` setup.
+- **Database errors** ➜ I’ll write your models and migrations.
+
+Just tell me what breaks, and we’ll **debug it line by line** 🔧
+
+---
+
+Want me to **auto-generate `requirements.txt` + full folder structure** next? Say **"Make my full Django project clean"** and I’ll sort your whole repo ✨
+
+Let’s ship this beast 🚀🔥
