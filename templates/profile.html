@@ -36,10 +36,10 @@
                         </div>
                         
                         <!-- Upload Profile Picture Form -->
-                        <form id="profilePictureForm" enctype="multipart/form-data" method="POST" 
-                              action="{{ url_for('upload_profile_picture') }}" style="display: none;">
+                        <div id="uploadFeedback" class="upload-feedback"></div>
+                        <form id="profilePictureForm" enctype="multipart/form-data" style="display: none;">
                             <input type="file" id="profilePictureInput" name="profile_picture" 
-                                   accept="image/png,image/jpg,image/jpeg,image/gif" onchange="uploadProfilePicture()">
+                                   accept="image/png,image/jpg,image/jpeg,image/gif" onchange="handleProfilePictureUpload()">
                         </form>
                         
                         <div class="profile-picture-buttons mt-2">
@@ -49,13 +49,9 @@
                             </button>
                             
                             {% if current_user.profile_picture %}
-                            <form method="POST" action="{{ url_for('remove_profile_picture') }}" 
-                                  style="display: inline-block; margin-left: 0.5rem;" 
-                                  onsubmit="return confirm('Are you sure you want to remove your profile picture?')">
-                                <button type="submit" class="btn comic-btn-outline btn-sm">
-                                    <i class="fas fa-trash me-1"></i>Remove
-                                </button>
-                            </form>
+                            <button type="button" class="btn comic-btn-outline btn-sm" onclick="removeProfilePicture()">
+                                <i class="fas fa-trash me-1"></i>Remove
+                            </button>
                             {% endif %}
                         </div>
                     </div>
@@ -294,6 +290,62 @@
     margin-top: 1rem;
 }
 
+/* Upload feedback styles */
+.upload-feedback {
+    margin-bottom: 1rem;
+    display: none;
+}
+
+.upload-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.upload-success::before {
+    content: "✅";
+    font-size: 1rem;
+}
+
+.upload-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.upload-error::before {
+    content: "❌";
+    font-size: 1rem;
+}
+
+/* Animation for feedback */
+.upload-feedback > div {
+    animation: fadeInDown 0.3s ease-out;
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 
 
 
@@ -354,34 +406,151 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function uploadProfilePicture() {
+// Show feedback messages
+function showFeedback(message, type = 'success') {
+    const feedbackDiv = document.getElementById('uploadFeedback');
+    const className = type === 'success' ? 'upload-success' : 'upload-error';
+    
+    feedbackDiv.innerHTML = `<div class="${className}">${message}</div>`;
+    feedbackDiv.style.display = 'block';
+    
+    // Auto-hide after 3 seconds
+    setTimeout(() => {
+        feedbackDiv.style.display = 'none';
+    }, 3000);
+}
+
+// Handle profile picture upload with AJAX
+async function handleProfilePictureUpload() {
     const fileInput = document.getElementById('profilePictureInput');
     const file = fileInput.files[0];
     
-    if (file) {
-        // Validate file size (5MB max)
-        if (file.size > 5 * 1024 * 1024) {
-            alert('File size must be less than 5MB');
-            fileInput.value = '';
-            return;
+    if (!file) return;
+    
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+        showFeedback('File size must be less than 5MB', 'error');
+        fileInput.value = '';
+        return;
+    }
+    
+    // Validate file type
+    const allowedTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+        showFeedback('Please select a valid image file (PNG, JPG, JPEG, or GIF)', 'error');
+        fileInput.value = '';
+        return;
+    }
+    
+    // Show loading indicator
+    const uploadBtn = document.querySelector('.profile-picture-buttons .comic-btn-secondary');
+    const originalText = uploadBtn.innerHTML;
+    uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Uploading...';
+    uploadBtn.disabled = true;
+    
+    try {
+        // Create form data
+        const formData = new FormData();
+        formData.append('profile_picture', file);
+        
+        // Upload file
+        const response = await fetch('{{ url_for("upload_profile_picture") }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Show success message
+            showFeedback('Profile picture updated successfully!', 'success');
+            
+            // Update profile picture preview
+            const profileAvatar = document.querySelector('.profile-avatar');
+            const existingImg = profileAvatar.querySelector('.profile-picture-img');
+            
+            if (existingImg) {
+                existingImg.src = data.profile_picture_url;
+            } else {
+                // Replace icon with image
+                profileAvatar.innerHTML = `<img src="${data.profile_picture_url}" alt="Profile Picture" class="profile-picture-img">`;
+            }
+            
+            // Update button text
+            uploadBtn.innerHTML = '<i class="fas fa-camera me-1"></i>Change Photo';
+            
+            // Show remove button if not already visible
+            let removeBtn = document.querySelector('.comic-btn-outline');
+            if (!removeBtn) {
+                // Create remove button if it doesn't exist
+                const buttonContainer = document.querySelector('.profile-picture-buttons');
+                removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn comic-btn-outline btn-sm';
+                removeBtn.onclick = removeProfilePicture;
+                removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove';
+                buttonContainer.appendChild(removeBtn);
+            } else {
+                removeBtn.style.display = 'inline-block';
+            }
+            
+        } else {
+            showFeedback(data.message || 'Upload failed. Please try again.', 'error');
         }
         
-        // Validate file type
-        const allowedTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif'];
-        if (!allowedTypes.includes(file.type)) {
-            alert('Please select a valid image file (PNG, JPG, JPEG, or GIF)');
-            fileInput.value = '';
-            return;
+    } catch (error) {
+        console.error('Upload error:', error);
+        showFeedback('Upload failed. Please try again.', 'error');
+    } finally {
+        // Reset button
+        uploadBtn.innerHTML = originalText;
+        uploadBtn.disabled = false;
+        fileInput.value = '';
+    }
+}
+
+// Handle profile picture removal
+async function removeProfilePicture() {
+    if (!confirm('Are you sure you want to remove your profile picture?')) {
+        return;
+    }
+    
+    const removeBtn = document.querySelector('.comic-btn-outline');
+    const originalText = removeBtn.innerHTML;
+    removeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Removing...';
+    removeBtn.disabled = true;
+    
+    try {
+        const response = await fetch('{{ url_for("remove_profile_picture") }}', {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showFeedback('Profile picture removed successfully!', 'success');
+            
+            // Replace image with icon
+            const profileAvatar = document.querySelector('.profile-avatar');
+            profileAvatar.innerHTML = '<i class="fas fa-user-circle"></i>';
+            
+            // Update upload button text
+            const uploadBtn = document.querySelector('.profile-picture-buttons .comic-btn-secondary');
+            uploadBtn.innerHTML = '<i class="fas fa-camera me-1"></i>Upload Photo';
+            
+            // Hide remove button
+            removeBtn.style.display = 'none';
+            
+        } else {
+            showFeedback(data.message || 'Failed to remove profile picture.', 'error');
         }
         
-        // Show loading indicator
-        const uploadBtn = document.querySelector('.profile-picture-buttons .comic-btn-secondary');
-        const originalText = uploadBtn.innerHTML;
-        uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Uploading...';
-        uploadBtn.disabled = true;
-        
-        // Submit the form
-        document.getElementById('profilePictureForm').submit();
+    } catch (error) {
+        console.error('Remove error:', error);
+        showFeedback('Failed to remove profile picture.', 'error');
+    } finally {
+        removeBtn.innerHTML = originalText;
+        removeBtn.disabled = false;
     }
 }
 </script>
