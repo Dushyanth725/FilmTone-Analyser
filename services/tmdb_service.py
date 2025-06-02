@@ -8,7 +8,7 @@ from requests.adapters import HTTPAdapter
 class TMDBService:
     def __init__(self):
         # Get API key from environment or use the provided one
-        self.api_key = os.environ.get('TMDB_API_KEY', "f67d0a6797c96e2cb8c37f1e261fa84c")
+        self.api_key = os.environ.get('TMDB_API_KEY') or "05587a49bd4890a9630d6c0e544e0f6f"
         self.base_url = 'https://api.themoviedb.org/3'
         self.image_base_url = 'https://image.tmdb.org/t/p/w500'
         
