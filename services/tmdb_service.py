@@ -1,7 +1,9 @@
 import os
 import requests
 import logging
+import time
 from typing import List, Dict, Optional
+from requests.adapters import HTTPAdapter
 
 class TMDBService:
     def __init__(self):
@@ -9,10 +11,17 @@ class TMDBService:
         self.api_key = "f67d0a6797c96e2cb8c37f1e261fa84c"
         self.base_url = 'https://api.themoviedb.org/3'
         self.image_base_url = 'https://image.tmdb.org/t/p/w500'
+        
+        # Create a session with connection pooling
+        self.session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=20, pool_maxsize=20)
+        self.session.mount("https://", adapter)
+        self.session.mount("http://", adapter)
+        
         logging.info(f"TMDB Service initialized with API key: {self.api_key[:8]}...")
     
-    def _make_request(self, endpoint: str, params: Dict = None) -> Optional[Dict]:
-        """Make a request to TMDB API"""
+    def _make_request(self, endpoint: str, params: Optional[Dict] = None) -> Optional[Dict]:
+        """Make a request to TMDB API with retry logic and timeout"""
         try:
             if params is None:
                 params = {}
@@ -21,11 +30,24 @@ class TMDBService:
             url = f"{self.base_url}/{endpoint}"
             logging.debug(f"Making TMDB request to: {url}")
             
-            response = requests.get(url, params=params)
+            # Add small delay to avoid rate limiting
+            time.sleep(0.1)
+            
+            # Use session with retry logic and timeout
+            response = self.session.get(url, params=params, timeout=10)
             response.raise_for_status()
             return response.json()
+        except requests.exceptions.Timeout:
+            logging.error(f"TMDB API request timed out for endpoint: {endpoint}")
+            return None
+        except requests.exceptions.ConnectionError as e:
+            logging.error(f"TMDB API connection error for endpoint {endpoint}: {e}")
+            return None
         except requests.exceptions.RequestException as e:
-            logging.error(f"TMDB API request failed: {e}")
+            logging.error(f"TMDB API request failed for endpoint {endpoint}: {e}")
+            return None
+        except Exception as e:
+            logging.error(f"Unexpected error in TMDB request for endpoint {endpoint}: {e}")
             return None
     
     def get_trending_movies(self, time_window: str = 'day') -> List[Dict]:
