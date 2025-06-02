@@ -7,48 +7,99 @@ from requests.adapters import HTTPAdapter
 
 class TMDBService:
     def __init__(self):
-        # Use the API key you provided
-        self.api_key = "f67d0a6797c96e2cb8c37f1e261fa84c"
+        # Get API key from environment or use the provided one
+        self.api_key = os.environ.get('TMDB_API_KEY', "f67d0a6797c96e2cb8c37f1e261fa84c")
         self.base_url = 'https://api.themoviedb.org/3'
         self.image_base_url = 'https://image.tmdb.org/t/p/w500'
         
-        # Create a session with connection pooling
+        # Create a session with enhanced connection handling
         self.session = requests.Session()
-        adapter = HTTPAdapter(pool_connections=20, pool_maxsize=20)
+        
+        # Set up connection pooling and keep-alive
+        adapter = HTTPAdapter(
+            pool_connections=20, 
+            pool_maxsize=20,
+            pool_block=False
+        )
         self.session.mount("https://", adapter)
         self.session.mount("http://", adapter)
+        
+        # Set default headers to avoid detection as bot
+        self.session.headers.update({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+            'Accept': 'application/json',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive'
+        })
         
         logging.info(f"TMDB Service initialized with API key: {self.api_key[:8]}...")
     
     def _make_request(self, endpoint: str, params: Optional[Dict] = None) -> Optional[Dict]:
-        """Make a request to TMDB API with retry logic and timeout"""
-        try:
-            if params is None:
-                params = {}
-            params['api_key'] = self.api_key
-            
-            url = f"{self.base_url}/{endpoint}"
-            logging.debug(f"Making TMDB request to: {url}")
-            
-            # Add small delay to avoid rate limiting
-            time.sleep(0.1)
-            
-            # Use session with retry logic and timeout
-            response = self.session.get(url, params=params, timeout=10)
-            response.raise_for_status()
-            return response.json()
-        except requests.exceptions.Timeout:
-            logging.error(f"TMDB API request timed out for endpoint: {endpoint}")
-            return None
-        except requests.exceptions.ConnectionError as e:
-            logging.error(f"TMDB API connection error for endpoint {endpoint}: {e}")
-            return None
-        except requests.exceptions.RequestException as e:
-            logging.error(f"TMDB API request failed for endpoint {endpoint}: {e}")
-            return None
-        except Exception as e:
-            logging.error(f"Unexpected error in TMDB request for endpoint {endpoint}: {e}")
-            return None
+        """Make a request to TMDB API with enhanced retry logic and timeout"""
+        max_retries = 3
+        base_delay = 1.0  # Start with 1 second delay
+        
+        for attempt in range(max_retries):
+            try:
+                if params is None:
+                    params = {}
+                params['api_key'] = self.api_key
+                
+                url = f"{self.base_url}/{endpoint}"
+                logging.debug(f"Making TMDB request to: {url} (attempt {attempt + 1}/{max_retries})")
+                
+                # Progressive delay to avoid rate limiting
+                if attempt > 0:
+                    delay = base_delay * (2 ** attempt)  # Exponential backoff
+                    logging.info(f"Waiting {delay} seconds before retry...")
+                    time.sleep(delay)
+                else:
+                    # Small delay even on first attempt
+                    time.sleep(0.2)
+                
+                # Use session with enhanced timeout
+                response = self.session.get(url, params=params, timeout=15)
+                response.raise_for_status()
+                
+                # Log successful request
+                logging.debug(f"TMDB API request successful for endpoint: {endpoint}")
+                return response.json()
+                
+            except requests.exceptions.Timeout:
+                logging.warning(f"TMDB API request timed out for endpoint: {endpoint} (attempt {attempt + 1})")
+                if attempt == max_retries - 1:
+                    logging.error(f"TMDB API request failed after {max_retries} timeout attempts: {endpoint}")
+                    return None
+                    
+            except requests.exceptions.ConnectionError as e:
+                logging.warning(f"TMDB API connection error for endpoint {endpoint} (attempt {attempt + 1}): {e}")
+                if attempt == max_retries - 1:
+                    logging.error(f"TMDB API connection failed after {max_retries} attempts: {endpoint}")
+                    return None
+                    
+            except requests.exceptions.HTTPError as e:
+                if e.response.status_code == 429:  # Rate limited
+                    logging.warning(f"TMDB API rate limited, waiting longer... (attempt {attempt + 1})")
+                    time.sleep(base_delay * 3)  # Wait longer for rate limit
+                    if attempt == max_retries - 1:
+                        logging.error(f"TMDB API rate limit exceeded for endpoint: {endpoint}")
+                        return None
+                else:
+                    logging.error(f"TMDB API HTTP error for endpoint {endpoint}: {e}")
+                    return None
+                    
+            except requests.exceptions.RequestException as e:
+                logging.warning(f"TMDB API request error for endpoint {endpoint} (attempt {attempt + 1}): {e}")
+                if attempt == max_retries - 1:
+                    logging.error(f"TMDB API request failed after {max_retries} attempts: {endpoint}")
+                    return None
+                    
+            except Exception as e:
+                logging.error(f"Unexpected error in TMDB request for endpoint {endpoint}: {e}")
+                return None
+        
+        return None
     
     def get_trending_movies(self, time_window: str = 'day') -> List[Dict]:
         """Get trending movies"""
