@@ -1,0 +1,109 @@
+TMDB movie not showing while running Flask app on localhost (VS Code)”
+
+This usually means the API call to TMDB is failing or the frontend isn’t receiving the data properly. Here's how to Sherlock this mystery:
+
+✅ STEP-BY-STEP FIX
+1. Check Your API Key
+Make sure it's correctly set:
+
+python
+Copy
+Edit
+TMDB_API_KEY = "your_real_tmdb_api_key"
+Or if you're using .env:
+
+bash
+Copy
+Edit
+TMDB_API_KEY=your_real_tmdb_api_key
+Then in Python:
+
+python
+Copy
+Edit
+import os
+TMDB_API_KEY = os.getenv("TMDB_API_KEY")
+2. Check Your API Call Logic
+Example function:
+
+python
+Copy
+Edit
+import requests
+
+def get_movie_details(movie_id):
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}?api_key={TMDB_API_KEY}&language=en-US"
+    response = requests.get(url)
+    return response.json() if response.status_code == 200 else None
+Test this function in a small script:
+
+python
+Copy
+Edit
+print(get_movie_details(550))  # Should show Fight Club info
+3. Check the Flask Route
+Make sure you’re passing the movie details to your template:
+
+python
+Copy
+Edit
+@app.route('/movie/<int:movie_id>')
+def movie_detail(movie_id):
+    movie = get_movie_details(movie_id)
+    return render_template('movie.html', movie=movie)
+4. Check the HTML Template
+Ensure you're using the data:
+
+html
+Copy
+Edit
+<h1>{{ movie['title'] }}</h1>
+<img src="https://image.tmdb.org/t/p/w500{{ movie['poster_path'] }}" alt="Poster">
+5. Enable Flask Debug Logs
+Add this in main.py or app.py:
+
+python
+Copy
+Edit
+if __name__ == "__main__":
+    app.run(debug=True)
+💻 PROBLEM 2:
+“How do I tell Replit AI to fix these errors for me, like replace placeholders like ‘port’ with actual values in config or API keys?”
+
+Here’s your killer prompt for Replit AI (or Gemini, Copilot, etc.):
+
+🧠 REPLIT AI PROMPT TO FIX IT:
+"My Flask project has config and code issues. Please replace all placeholder strings like 'port', 'username', 'password', 'dbname', or 'API_KEY' with actual working values. Use:
+
+Port: 3306
+
+Username: root
+
+Password: 1234
+
+Database: rollit_db
+
+TMDB API key: a9d132baf4b93a6b0bce679304676cb0
+
+Also check if the movie detail route correctly calls the TMDB API and passes data to the template."
+
+✅ BONUS: Fix .env loading (optional but recommended)
+If you're using a .env file, don’t forget to load it in your app.py:
+
+python
+Copy
+Edit
+from dotenv import load_dotenv
+load_dotenv()
+And install the lib if needed:
+
+bash
+Copy
+Edit
+pip install python-dotenv
+💪 Want me to generate the fixed app.py or API helper for you?
+Just say the word and tell me:
+
+The route where the movie should show up (/movie/<id>, /details, etc.)
+
+How your HTML is structured (you can upload the file or paste key 
