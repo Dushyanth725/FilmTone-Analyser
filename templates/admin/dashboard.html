@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - ROLLIT{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="text-white mb-4">
+                <i class="fas fa-tachometer-alt me-2"></i>
+                ROLLIT Admin Dashboard
+            </h1>
+            <p class="text-light mb-4">Monitor your permanent SQL database and API security system</p>
+        </div>
+    </div>
+
+    <!-- Database Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Users</h6>
+                            <h3 class="mb-0">{{ stats.total_users }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-users fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                    <small class="text-light">+{{ stats.recent_users }} in last 24h</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">API Calls</h6>
+                            <h3 class="mb-0">{{ stats.total_api_calls }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                    <small class="text-light">{{ stats.recent_api_calls }} in last 24h</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Movies Liked</h6>
+                            <h3 class="mb-0">{{ stats.movies_liked }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-heart fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                    <small class="text-light">+{{ stats.recent_likes }} in last 24h</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Database Size</h6>
+                            <h3 class="mb-0">{{ stats.database_size }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-database fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                    <small class="text-light">PostgreSQL</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-success" role="alert">
+                <h5 class="alert-heading">
+                    <i class="fas fa-shield-check me-2"></i>
+                    Security Status: ACTIVE
+                </h5>
+                <p class="mb-0">
+                    ✅ API usage tracking enabled<br>
+                    ✅ Origin verification active<br>
+                    ✅ Rate limiting enforced<br>
+                    ✅ Security event logging operational
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-dark text-white">
+                <div class="card-header border-bottom border-secondary">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cogs me-2"></i>
+                        Database & Security Management
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-secondary text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-database fa-3x mb-3"></i>
+                                    <h6>Database Stats</h6>
+                                    <p class="small">Users: {{ stats.total_users }}</p>
+                                    <p class="small">Movies Liked: {{ stats.movies_liked }}</p>
+                                    <p class="small">Watchlist Items: {{ stats.watchlist_items }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-secondary text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-line fa-3x mb-3"></i>
+                                    <h6>API Usage</h6>
+                                    <p class="small">Total Calls: {{ stats.total_api_calls }}</p>
+                                    <p class="small">Recent: {{ stats.recent_api_calls }}</p>
+                                    <p class="small">Protected Endpoints Active</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-secondary text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                                    <h6>Security</h6>
+                                    <p class="small">Events Monitored</p>
+                                    <p class="small">Origin Protection</p>
+                                    <p class="small">Rate Limiting Active</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

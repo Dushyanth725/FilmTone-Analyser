@@ -14,7 +14,8 @@ from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
 from services.instagram_story_service import instagram_story_service
-from api_protection import secure_api_endpoint, security_manager
+from api_protection import secure_api_endpoint, security_manager, protected_api_endpoint, public_api_endpoint
+import admin_dashboard  # Import admin dashboard routes
 # Simple authentication without external services
 
 # Initialize Flask-Login
@@ -381,7 +382,7 @@ def recommend():
     return render_template('recommend.html')
 
 @app.route('/api/spell-correct', methods=['POST'])
-@login_required
+@protected_api_endpoint('spell_correction', rate_limit=50)
 def api_spell_correct():
     try:
         data = request.get_json()
@@ -414,7 +415,7 @@ def api_spell_correct():
         return jsonify({'error': 'Spell correction failed'}), 500
 
 @app.route('/api/recommend-worldwide', methods=['POST'])
-@login_required
+@protected_api_endpoint('worldwide_recommendations', rate_limit=30)
 def api_recommend_worldwide():
     try:
         data = request.get_json()
@@ -468,7 +469,7 @@ def api_recommend_worldwide():
         return jsonify({'error': 'An error occurred while generating recommendations'}), 500
 
 @app.route('/api/recommend', methods=['POST'])
-@login_required
+@protected_api_endpoint('movie_recommendations', rate_limit=40)
 def api_recommend():
     try:
         data = request.get_json()
