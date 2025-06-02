@@ -1150,7 +1150,13 @@ def generate_instagram_story(movie_id):
                         except:
                             pass
                 
-                movie_genres = set(movie_data.get('genre_ids', []))
+                # Handle both genre formats from TMDB
+                movie_genres = set()
+                if 'genre_ids' in movie_data:
+                    movie_genres = set(movie_data['genre_ids'])
+                elif 'genres' in movie_data:
+                    movie_genres = set([genre['id'] for genre in movie_data['genres']])
+                
                 if user_genres and movie_genres:
                     overlap = len(user_genres.intersection(movie_genres))
                     total_genres = len(user_genres.union(movie_genres))
