@@ -13,6 +13,7 @@ from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
+from services.instagram_story_service import instagram_story_service
 # Simple authentication without external services
 
 # Initialize Flask-Login
@@ -1123,5 +1124,52 @@ def view_user_profile(username):
         logging.error(f"Error viewing user profile: {e}")
         flash('Error loading user profile', 'error')
         return redirect(url_for('home'))
+
+@app.route('/api/generate-story/<int:movie_id>')
+@login_required
+def generate_instagram_story(movie_id):
+    """Generate Instagram Story image for a movie"""
+    try:
+        # Get movie details from TMDB
+        movie_data = tmdb_service.get_movie_details(movie_id)
+        if not movie_data:
+            return jsonify({'error': 'Movie not found'}), 404
+        
+        # Calculate AI match score based on user's preferences
+        ai_score = None
+        if current_user.is_authenticated:
+            liked_movies = current_user.get_liked_movies()
+            if liked_movies:
+                # Simple scoring based on genre overlap
+                user_genres = set()
+                for liked in liked_movies:
+                    if liked.genre_ids:
+                        try:
+                            genres = json.loads(liked.genre_ids)
+                            user_genres.update(genres)
+                        except:
+                            pass
+                
+                movie_genres = set(movie_data.get('genre_ids', []))
+                if user_genres and movie_genres:
+                    overlap = len(user_genres.intersection(movie_genres))
+                    total_genres = len(user_genres.union(movie_genres))
+                    ai_score = min(95, max(70, int((overlap / total_genres) * 100) + 20))
+        
+        # Generate story image
+        story_buffer = instagram_story_service.create_story_image(movie_data, ai_score)
+        
+        # Return image as response
+        from flask import send_file
+        return send_file(
+            story_buffer,
+            mimetype='image/jpeg',
+            as_attachment=True,
+            download_name=f"{movie_data.get('title', 'movie')}_story.jpg"
+        )
+        
+    except Exception as e:
+        logger.error(f"Error generating Instagram story: {str(e)}")
+        return jsonify({'error': 'Failed to generate story image'}), 500
 
 
