@@ -1,0 +1,173 @@
+Permanent SQL database (up to 100GB ✅)
+
+Locked API usage only from your app (not others stealing it ❌)
+
+Full user data storage
+
+No more “connection lost” on VS Code
+
+Plus — precise recommendation and newly released movie feed
+
+So here’s your ultra-detailed game plan to implement EVERYTHING 💥
+
+💾 1. PERMANENT SQL DATABASE SETUP (Up to 100GB)
+You need a real production SQL database, not a temporary one.
+
+✅ Options You Can Use:
+🔹 Free (for testing):
+ElephantSQL
+
+PlanetScale (MySQL-based, scalable)
+
+🔹 Paid & Scalable (up to 100GB):
+Google Cloud SQL (PostgreSQL or MySQL)
+
+Amazon RDS
+
+Supabase Database (PostgreSQL, fast + cheap)
+
+🧱 2. DATABASE STRUCTURE (Save All User Details)
+Create tables like this in PostgreSQL or MySQL:
+
+sql
+Copy
+Edit
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(100),
+  email VARCHAR(150) UNIQUE,
+  password_hash TEXT,
+  age INT,
+  gender VARCHAR(20),
+  region VARCHAR(50),
+  api_used BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE movie_history (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  movie_id VARCHAR(100),
+  title TEXT,
+  genre TEXT,
+  watched BOOLEAN,
+  mood_tags TEXT,
+  recommended_by_ai BOOLEAN,
+  date_watched DATE
+);
+
+CREATE TABLE suggestions (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  suggested_movie_id VARCHAR(100),
+  match_score DECIMAL,
+  vibe_tags TEXT,
+  suggestion_type VARCHAR(100)
+);
+🔒 Add encryption for passwords (hash using bcrypt).
+
+🔒 3. PROTECT YOUR API FROM OUTSIDERS (Lock It Down)
+Here’s how to restrict your Gemini + OMDb API keys so only YOUR app can use it:
+
+✅ OMDb (57476d18):
+OMDb doesn’t offer IP/domain-based restriction directly. So you must:
+
+NEVER expose the key on frontend
+
+Use a backend proxy (in Django or Flask)
+
+Only let your backend call OMDb
+
+✅ Gemini API:
+Google allows restriction:
+
+Go to Google Cloud Console > API & Services > Credentials
+
+Click your Gemini API key
+
+Add restriction:
+
+HTTP Referrers (for web)
+
+IP addresses (for backend)
+
+Example:
+
+Allow only your domain https://rollit.app
+
+Block others
+
+🛡️ BONUS SECURITY:
+In Django backend, verify headers:
+
+python
+Copy
+Edit
+def secure_view(request):
+    allowed_origin = "https://rollit.app"
+    if request.headers.get("Origin") != allowed_origin:
+        return JsonResponse({"error": "Unauthorized access"}, status=403)
+🔁 4. FIX "Connection Lost" in VS CODE (Replit/Local)
+This error usually happens due to:
+
+Server not running properly
+
+VS Code timeout
+
+API server crash
+
+✅ Fix:
+Run your Django app like this:
+
+bash
+Copy
+Edit
+python manage.py runserver 0.0.0.0:8000
+Don’t expose API key in the frontend
+
+Install all required dependencies with:
+
+bash
+Copy
+Edit
+pip install -r requirements.txt
+🔁 Restart Trick:
+Add this in settings.py to auto reload:
+
+python
+Copy
+Edit
+import os
+import sys
+
+if os.environ.get('RUN_MAIN') != 'true':
+    sys.stdout.write('\n🔁 Auto Reload Enabled\n')
+🧠 5. RECOMMENDATION + NEWLY RELEASED FLOW (OMDb + Gemini + SQL)
+python
+Copy
+Edit
+# Example API (backend Django or Flask)
+def get_new_movies(request):
+    region = request.GET.get("region")
+    today = datetime.date.today()
+    month = today.strftime("%Y-%m")
+
+    url = f"http://www.omdbapi.com/?apikey=57476d18&s=*&y={today.year}&type=movie"
+    result = requests.get(url).json()
+
+    # Filter by month if possible and region (OMDb limited by data)
+    # Recommend with Gemini based on user mood/tags
+
+    return JsonResponse({"movies": result['Search']})
+🎁 6. INSTAGRAM STORY POSTER SHARING (As Bonus)
+Already included in your last request — let me know if you want full Django + JS version.
+
+🧠 TL;DR STEPS
+Task	Do This
+✅ Permanent DB	Use PostgreSQL (Google Cloud or Supabase)
+✅ User Storage	Create tables for user, history, suggestions
+✅ API Protection	Backend proxy for OMDb + restrict Gemini key
+✅ Connection Fix	Run Django at 0.0.0.0:8000 + auto reload
+✅ Insta Sharing	Poster + heading overlay → download/share
+✅ Gemini + OMDb	Use your 57476d18 key in backend only
+✅ Lock API to your app	HTTP referrer & header checks

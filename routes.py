@@ -14,6 +14,7 @@ from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
 from services.instagram_story_service import instagram_story_service
+from api_protection import secure_api_endpoint, security_manager
 # Simple authentication without external services
 
 # Initialize Flask-Login
