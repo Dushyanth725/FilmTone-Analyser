@@ -222,6 +222,14 @@ def home():
         liked_movies = current_user.get_liked_movies()
         watchlist = current_user.get_watchlist()
         
+        # Create cinematic theme based on trending movies
+        featured_movie = trending_movies[0] if trending_movies else None
+        theme_context = {
+            'featured_movie': featured_movie,
+            'movies': trending_movies[:5]  # Use top 5 for theme analysis
+        }
+        cinematic_theme = cinematic_theme_service.create_dynamic_theme(theme_context)
+        
         # Get AI-powered personalized recommendations based on user's liked movies
         recommended_movies = []
         ai_recommendations = []
@@ -326,7 +334,9 @@ def home():
                              recommended_movies=unique_recommendations,
                              just_dropped=just_dropped,
                              liked_movies=liked_movies,
-                             watchlist=watchlist)
+                             watchlist=watchlist,
+                             cinematic_theme=cinematic_theme,
+                             theme_css=cinematic_theme_service.generate_css_variables(cinematic_theme))
     except Exception as e:
         logging.error(f"Home page error: {e}")
         flash('An error occurred while loading the homepage.', 'error')

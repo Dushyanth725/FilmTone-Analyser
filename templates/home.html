@@ -2,6 +2,14 @@
 
 {% block title %}Home - ROLLIT{% endblock %}
 
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cinematic-themes.css') }}">
+<style>
+{{ theme_css|safe }}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="home-container">
     <!-- Header -->
@@ -252,4 +260,41 @@
     text-decoration: none;
 }
 </style>
+
+<script src="{{ url_for('static', filename='js/cinematic-themes.js') }}"></script>
+<script>
+// Initialize cinematic theme data
+window.initialThemeData = {{ cinematic_theme|tojson|safe }};
+
+// Add movie data attributes for dynamic themes
+document.addEventListener('DOMContentLoaded', function() {
+    // Add data attributes to movie cards for hover effects
+    const movieCards = document.querySelectorAll('.movie-card');
+    movieCards.forEach(card => {
+        const movieId = card.dataset.movieId;
+        if (movieId) {
+            card.classList.add('cinematic');
+        }
+    });
+    
+    // Apply cinematic styling to navigation and other elements
+    const navbar = document.querySelector('.navbar');
+    if (navbar) {
+        navbar.classList.add('cinematic');
+    }
+    
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => {
+        if (!btn.classList.contains('btn-secondary')) {
+            btn.classList.add('cinematic');
+        }
+    });
+    
+    // Apply cinematic styling to content containers
+    const containers = document.querySelectorAll('.container, .container-fluid');
+    containers.forEach(container => {
+        container.classList.add('cinematic-content');
+    });
+});
+</script>
 {% endblock %}
