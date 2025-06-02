@@ -1,0 +1,252 @@
+/* Cinematic Background Themes for ROLLIT */
+
+/* Base cinematic background */
+.cinematic-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    transition: all 0.8s ease-in-out;
+}
+
+/* Overlay for better text readability */
+.cinematic-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    background: var(--theme-overlay, rgba(0, 0, 0, 0.3));
+    transition: all 0.8s ease-in-out;
+}
+
+/* Enhanced content container with cinematic styling */
+.cinematic-content {
+    position: relative;
+    z-index: 1;
+    backdrop-filter: blur(0.5px);
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Movie card enhancements for cinematic themes */
+.movie-card.cinematic {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.movie-card.cinematic:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    border-color: var(--theme-accent, #ff6b9d);
+}
+
+/* Text styling with cinematic effects */
+.cinematic-text {
+    text-shadow: var(--theme-text-shadow, 2px 2px 4px rgba(0, 0, 0, 0.8));
+    color: #ffffff;
+}
+
+.cinematic-title {
+    font-size: 2.5em;
+    font-weight: bold;
+    background: linear-gradient(45deg, #ffffff, var(--theme-accent, #ff6b9d));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+}
+
+/* Genre-specific theme classes */
+.theme-action {
+    --theme-primary: #1a1a1a;
+    --theme-accent: #ff4444;
+    --theme-overlay: rgba(255, 68, 68, 0.1);
+}
+
+.theme-horror {
+    --theme-primary: #0f0f0f;
+    --theme-accent: #660000;
+    --theme-overlay: rgba(102, 0, 0, 0.2);
+}
+
+.theme-romance {
+    --theme-primary: #2d1b2e;
+    --theme-accent: #ff6b9d;
+    --theme-overlay: rgba(255, 107, 157, 0.15);
+}
+
+.theme-comedy {
+    --theme-primary: #f39c12;
+    --theme-accent: #e74c3c;
+    --theme-overlay: rgba(243, 156, 18, 0.1);
+}
+
+.theme-sci-fi {
+    --theme-primary: #0c2340;
+    --theme-accent: #00d4ff;
+    --theme-overlay: rgba(0, 212, 255, 0.1);
+}
+
+.theme-fantasy {
+    --theme-primary: #2c3e50;
+    --theme-accent: #8e44ad;
+    --theme-overlay: rgba(142, 68, 173, 0.15);
+}
+
+.theme-thriller {
+    --theme-primary: #1a1a1a;
+    --theme-accent: #2c3e50;
+    --theme-overlay: rgba(44, 62, 80, 0.2);
+}
+
+.theme-drama {
+    --theme-primary: #2c3e50;
+    --theme-accent: #7f8c8d;
+    --theme-overlay: rgba(52, 73, 94, 0.15);
+}
+
+.theme-adventure {
+    --theme-primary: #27ae60;
+    --theme-accent: #2ecc71;
+    --theme-overlay: rgba(39, 174, 96, 0.1);
+}
+
+/* Animated gradient backgrounds */
+.animated-gradient {
+    background: linear-gradient(-45deg, var(--theme-primary), var(--theme-accent), var(--theme-primary), var(--theme-accent));
+    background-size: 400% 400%;
+    animation: gradientShift 15s ease infinite;
+}
+
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Particle effect overlay */
+.particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--theme-accent, #ff6b9d);
+    border-radius: 50%;
+    opacity: 0.6;
+    animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+    50% { transform: translateY(-100px) rotate(180deg); opacity: 1; }
+}
+
+/* Navigation bar with cinematic styling */
+.navbar.cinematic {
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.navbar.cinematic .nav-link {
+    color: #ffffff !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    transition: all 0.3s ease;
+}
+
+.navbar.cinematic .nav-link:hover {
+    color: var(--theme-accent, #ff6b9d) !important;
+    text-shadow: 0 0 10px var(--theme-accent, #ff6b9d);
+}
+
+/* Button styling with theme colors */
+.btn.cinematic {
+    background: linear-gradient(45deg, var(--theme-accent, #ff6b9d), var(--theme-primary, #1a1a2e));
+    border: none;
+    color: white;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    transition: all 0.3s ease;
+}
+
+.btn.cinematic:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    background: linear-gradient(45deg, var(--theme-primary, #1a1a2e), var(--theme-accent, #ff6b9d));
+}
+
+/* Search box with cinematic styling */
+.search-container.cinematic {
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 25px;
+    padding: 10px 20px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.search-container.cinematic input {
+    background: transparent;
+    border: none;
+    color: white;
+    outline: none;
+}
+
+.search-container.cinematic input::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Movie grid with cinematic spacing */
+.movie-grid.cinematic {
+    gap: 30px;
+    padding: 30px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .cinematic-content {
+        margin: 10px;
+        padding: 15px;
+    }
+    
+    .cinematic-title {
+        font-size: 2em;
+    }
+    
+    .movie-grid.cinematic {
+        gap: 20px;
+        padding: 20px;
+    }
+}
+
+/* Loading spinner with theme colors */
+.cinematic-spinner {
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top: 3px solid var(--theme-accent, #ff6b9d);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

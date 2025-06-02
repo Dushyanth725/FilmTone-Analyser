@@ -14,6 +14,7 @@ from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
 from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
 from services.instagram_story_service import instagram_story_service
+from services.cinematic_theme_service import CinematicThemeService
 from api_protection import secure_api_endpoint, security_manager, protected_api_endpoint, public_api_endpoint
 import admin_dashboard  # Import admin dashboard routes
 # Simple authentication without external services
@@ -31,6 +32,7 @@ def load_user(user_id):
 # Initialize services
 tmdb_service = TMDBService()
 gemini_service = GeminiService()
+cinematic_theme_service = CinematicThemeService()
 
 @app.route('/')
 def index():
