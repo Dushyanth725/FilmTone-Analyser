@@ -725,6 +725,9 @@ function showSocialShareModal(movie) {
                             <button class="btn btn-dark me-2 mb-2" onclick="shareToTelegram('${encodeURIComponent(shareText)}', '${shareUrl}')">
                                 <i class="fab fa-telegram me-2"></i>Telegram
                             </button>
+                            <button class="btn btn-gradient me-2 mb-2" onclick="shareToInstagramStory(${movie.id}, '${encodeURIComponent(movie.title)}')" style="background: linear-gradient(45deg, #833ab4, #fd1d1d, #fcb045); color: white;">
+                                <i class="fab fa-instagram me-2"></i>Instagram Story
+                            </button>
                         </div>
                         
                         <hr class="border-secondary my-4">
@@ -792,6 +795,102 @@ function shareToReddit(url, title) {
 function shareToTelegram(text, url) {
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`;
     window.open(shareUrl, '_blank');
+}
+
+function shareToInstagramStory(movieId, movieTitle) {
+    // Show loading state
+    showToast('Generating Instagram Story image...', 'info');
+    
+    // Generate and download the story image
+    const downloadUrl = `/api/generate-story/${movieId}`;
+    
+    // Create temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `${movieTitle}_story.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Show success message with instructions
+    setTimeout(() => {
+        showToast('Story image downloaded! Upload it to your Instagram Story.', 'success');
+        
+        // Show Instagram instructions modal
+        showInstagramInstructions(movieTitle);
+    }, 1000);
+}
+
+function showInstagramInstructions(movieTitle) {
+    const instructionsHtml = `
+        <div class="modal fade" id="instagramInstructionsModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title">
+                            <i class="fab fa-instagram text-warning me-2"></i>Share to Instagram Story
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="text-center mb-4">
+                            <i class="fab fa-instagram fa-3x text-warning mb-3"></i>
+                            <h6 class="text-warning">Your story image for "${movieTitle}" is ready!</h6>
+                        </div>
+                        
+                        <div class="steps">
+                            <h6 class="mb-3">Follow these steps:</h6>
+                            <div class="step-item d-flex align-items-start mb-3">
+                                <span class="badge bg-warning text-dark me-3 mt-1">1</span>
+                                <div>
+                                    <strong>Open Instagram app</strong><br>
+                                    <small class="text-secondary">Tap the camera icon or swipe right from your feed</small>
+                                </div>
+                            </div>
+                            <div class="step-item d-flex align-items-start mb-3">
+                                <span class="badge bg-warning text-dark me-3 mt-1">2</span>
+                                <div>
+                                    <strong>Add your story image</strong><br>
+                                    <small class="text-secondary">Tap the gallery icon and select the downloaded image</small>
+                                </div>
+                            </div>
+                            <div class="step-item d-flex align-items-start mb-3">
+                                <span class="badge bg-warning text-dark me-3 mt-1">3</span>
+                                <div>
+                                    <strong>Share your story</strong><br>
+                                    <small class="text-secondary">Add any text or stickers you want, then tap "Share"</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-warning mt-4">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            <strong>Pro tip:</strong> Tag @rollit.movie in your story to share your recommendations with other movie lovers!
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Got it!</button>
+                        <a href="instagram://story-camera" class="btn btn-warning">
+                            <i class="fab fa-instagram me-2"></i>Open Instagram
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('instagramInstructionsModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', instructionsHtml);
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('instagramInstructionsModal'));
+    modal.show();
 }
 
 function copyShareLink() {

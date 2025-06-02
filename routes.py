@@ -1169,7 +1169,7 @@ def generate_instagram_story(movie_id):
         )
         
     except Exception as e:
-        logger.error(f"Error generating Instagram story: {str(e)}")
+        logging.error(f"Error generating Instagram story: {str(e)}")
         return jsonify({'error': 'Failed to generate story image'}), 500
 
 
