@@ -447,13 +447,18 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Download search functionality
+    console.log('DOM loaded, setting up download search...');
     const downloadForm = document.getElementById('downloadSearchForm');
+    console.log('Download form found:', downloadForm);
     if (downloadForm) {
         downloadForm.addEventListener('submit', function(e) {
+            console.log('Form submitted!');
             e.preventDefault();
             
             const searchInput = document.getElementById('downloadSearchInput');
+            console.log('Search input found:', searchInput);
             const query = searchInput.value.trim();
+            console.log('Query value:', query);
             
             if (query) {
                 // Clean the query for URL encoding
