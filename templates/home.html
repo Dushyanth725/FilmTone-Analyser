@@ -459,14 +459,61 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Clean the query for URL encoding
                 const encodedQuery = encodeURIComponent(query);
                 
-                // Open Telegram bot with the search query
+                // Create Telegram bot URL
                 const telegramUrl = `https://t.me/Cinestuffs_Movies_Bot?start=${encodedQuery}`;
-                window.open(telegramUrl, '_blank');
+                
+                console.log('Opening Telegram URL:', telegramUrl);
+                
+                // Show immediate user feedback
+                const searchBtn = document.querySelector('.download-search-btn');
+                const originalHTML = searchBtn.innerHTML;
+                searchBtn.innerHTML = '<i class="fas fa-external-link-alt"></i>';
+                searchBtn.style.background = '#007bff';
+                
+                // Add debug alert to test functionality
+                alert(`Redirecting to: ${telegramUrl}`);
+                
+                // Multiple fallback methods for opening Telegram
+                try {
+                    // Method 1: Direct window.open (most reliable)
+                    const newTab = window.open(telegramUrl, '_blank');
+                    
+                    if (newTab) {
+                        // Success feedback
+                        searchBtn.innerHTML = '<i class="fas fa-check"></i>';
+                        searchBtn.style.background = '#28a745';
+                        
+                        setTimeout(() => {
+                            searchBtn.innerHTML = originalHTML;
+                            searchBtn.style.background = '#e50914';
+                        }, 1500);
+                    } else {
+                        // Popup blocked - use link click method
+                        const link = document.createElement('a');
+                        link.href = telegramUrl;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.click();
+                    }
+                } catch (error) {
+                    console.error('Error opening Telegram:', error);
+                    // Last resort - direct navigation
+                    window.location.href = telegramUrl;
+                }
                 
                 // Clear the input after submission
                 searchInput.value = '';
             }
         });
+        
+        // Also handle button click directly
+        const searchBtn = document.querySelector('.download-search-btn');
+        if (searchBtn) {
+            searchBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                downloadForm.dispatchEvent(new Event('submit'));
+            });
+        }
     }
 });
 </script>
