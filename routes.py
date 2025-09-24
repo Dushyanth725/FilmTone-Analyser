@@ -618,7 +618,33 @@ def _generate_match_reason(movie, mood_analysis):
 @app.route('/search')
 @login_required
 def search():
-    return render_template('search.html')
+    query = request.args.get('q', '').strip()
+    filter_type = request.args.get('filter', 'movie')
+    
+    if not query:
+        return render_template('search.html', query='', filter_type=filter_type)
+    
+    try:
+        results = []
+        director_results = {}
+        
+        if filter_type == 'movie':
+            results = tmdb_service.search_movies(query)
+        elif filter_type == 'actor':
+            results = tmdb_service.search_by_person(query)
+        elif filter_type == 'director':
+            director_results = tmdb_service.search_by_director(query)
+        
+        return render_template('search.html', 
+                             query=query, 
+                             filter_type=filter_type,
+                             results=results,
+                             director_results=director_results)
+                             
+    except Exception as e:
+        logging.error(f"Search error: {e}")
+        flash('An error occurred while searching. Please try again.', 'error')
+        return render_template('search.html', query=query, filter_type=filter_type)
 
 @app.route('/watchlist')
 @login_required
