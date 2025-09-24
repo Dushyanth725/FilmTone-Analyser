@@ -1,0 +1,60 @@
+You are assisting a movie search experience that uses TMDB results. Re-rank and structure results for display in a dark theme UI. You are given an object:
+
+query_type: one of ["movie","actor","director"]
+query: user text
+inputs:
+movies: array of TMDB movie items (for movie title searches or genre searches)
+person_results: raw TMDB person search results (optional)
+person_movie_credits: TMDB credits for a matched person, with cast[] and crew[] (for actor/director searches)
+Tasks:
+
+Output schema Return JSON with exactly this shape: { "query": string, "query_type": "movie" | "actor" | "director", "groups": [ { "title": string, // e.g. "Directed Movies", "Acted Movies", "Produced Movies", "Top Matches" "items": [ { "id": number, "title": string, "release_year": string, // yyyy or "N/A" "role": "Actor" | "Director" | "Producer" | "N/A", "poster_path": string | null, "vote_average": number | null, "popularity": number | null } ] } ], "ordering_rules": string[] // list the rules you used to order }
+Grouping rules
+If query_type = "director":
+Create 3 groups: Directed Movies, Produced Movies, Acted Movies
+Populate from person_movie_credits.crew where job includes "Director" or "Producer", and person_movie_credits.cast for acting.
+If query_type = "actor":
+Create 2 groups: Acted Movies, Other Crew Work (where crew job is not Director/Producer)
+If query_type = "movie":
+Create 1 group: Top Matches (from inputs.movies)
+Ordering rules (list these rules back in output.ordering_rules):
+Primary: release date descending (newest first)
+Secondary tie-breakers:
+Higher vote_average first
+Then higher popularity
+Then alphabetical by title
+Remove duplicates by id across all groups
+Data normalization:
+release_year = first 4 chars of release_date or "N/A"
+role mapping:
+If in cast -> "Actor"
+If crew.job contains "Director" -> "Director"
+If crew.job contains "Producer" -> "Producer"
+Else "N/A"
+poster_path should remain the TMDB path string (e.g. "/abc.jpg"); client will resolve to https://image.tmdb.org/t/p/w500{poster_path}
+Constraints:
+Do not invent items; only use provided arrays
+Limit each group to at most 100 items
+Always return valid JSON with the schema above
+Example minimal output: { "query": "Christopher Nolan", "query_type": "director", "groups": [ { "title": "Directed Movies", "items": [ { "id": 27205, "title": "Inception", "release_year": "2010", "role": "Director", "poster_path": "/qwe.jpg", "vote_average": 8.4, "popularity": 95.2 } ] }, { "title": "Produced Movies", "items": [] }, { "title": "Acted Movies", "items": [] } ], "ordering_rules": [ "Sorted by release_date desc", "Tie-break: vote_average desc, then popularity desc, then title asc", "Deduplicated across groups by id" ] }
+
+How to use the prompt
+
+For movie title searches:
+query_type = "movie"
+Fill inputs.movies with your raw TMDB search results.
+For actor:
+First find the person via TMDB search/person.
+Then fetch person/{id}/movie_credits and populate inputs.person_movie_credits.
+Set query_type = "actor".
+For director:
+Same as actor, but set query_type = "director".
+Send the whole payload with the above prompt; the AI returns grouped, ordered JSON ready to render in your existing 
+templates/search.html
+.
+Optional follow-ups I can implement for you
+
+Add a server-side ordering step using the same rules so you don’t depend on AI for sorting/grouping.
+For actor queries, split crew roles to “Other Crew Work” and show “Acted Movies” distinctly (like directors already do).
+Add filters like Year, Genre, Min Rating to the search UI.
+Add pagination or infinite scroll for long histories.

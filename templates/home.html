@@ -5,7 +5,6 @@
 {% block head %}
 {{ super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/cinematic-themes.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/download-section.css') }}">
 <style>
 {{ theme_css|safe }}
 </style>
@@ -50,24 +49,6 @@
         </div>
     </header>
 
-    <!-- Download Section -->
-    <section class="download-section">
-        <div class="download-content">
-            <h2 class="download-title">🎬 Download Your Favorite Movies</h2>
-            <form id="downloadSearchForm" class="download-search-form">
-                <div class="search-input-wrapper">
-                    <input type="text" 
-                           id="downloadSearchInput" 
-                           class="download-search-input" 
-                           placeholder="Search movie to download…" 
-                           required>
-                    <button type="submit" class="download-search-btn">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </section>
 
     <!-- Hero Carousel -->
     {% if trending_movies %}
@@ -316,50 +297,6 @@ document.addEventListener('DOMContentLoaded', function() {
         container.classList.add('cinematic-content');
     });
 
-    // Download search functionality
-    function initializeDownloadSearch() {
-        const downloadForm = document.getElementById('downloadSearchForm');
-        if (!downloadForm) return;
-        
-        downloadForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const searchInput = document.getElementById('downloadSearchInput');
-            const query = searchInput.value.trim();
-            
-            if (!query) return;
-            
-            // Create Telegram bot URL
-            const telegramUrl = `https://t.me/Cinestuffs_Movies_Bot?start=${encodeURIComponent(query)}`;
-            
-            // Visual feedback
-            const searchBtn = downloadForm.querySelector('.download-search-btn');
-            const originalHTML = searchBtn.innerHTML;
-            
-            searchBtn.innerHTML = '<i class="fas fa-external-link-alt"></i>';
-            searchBtn.style.background = '#007bff';
-            
-            // Open Telegram in new tab
-            window.open(telegramUrl, '_blank', 'noopener,noreferrer');
-            
-            // Success feedback
-            setTimeout(() => {
-                searchBtn.innerHTML = '<i class="fas fa-check"></i>';
-                searchBtn.style.background = '#28a745';
-                
-                setTimeout(() => {
-                    searchBtn.innerHTML = originalHTML;
-                    searchBtn.style.background = '#e50914';
-                }, 1000);
-            }, 100);
-            
-            // Clear input
-            searchInput.value = '';
-        });
-    }
-    
-    // Initialize download search
-    initializeDownloadSearch();
 });
 </script>
 {% endblock %}
