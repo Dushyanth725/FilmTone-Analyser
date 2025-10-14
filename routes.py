@@ -7,7 +7,7 @@ import os
 import logging
 import uuid
 from datetime import datetime
-from PIL import Image
+from utils.image_utils import process_image, validate_image
 
 from app import app, db
 from models import User, LikedMovie, WatchlistItem, MoodHistory, MovieReview
@@ -947,27 +947,10 @@ def allowed_file(filename):
 def resize_image(image_path, size=(200, 200)):
     """Resize and optimize uploaded image"""
     try:
-        with Image.open(image_path) as img:
-            # Convert to RGB if necessary
-            if img.mode in ('RGBA', 'LA', 'P'):
-                img = img.convert('RGB')
-            
-            # Resize image while maintaining aspect ratio
-            img.thumbnail(size, Image.Resampling.LANCZOS)
-            
-            # Create a square image with padding if needed
-            new_img = Image.new('RGB', size, (255, 255, 255))
-            
-            # Center the image
-            x = (size[0] - img.width) // 2
-            y = (size[1] - img.height) // 2
-            new_img.paste(img, (x, y))
-            
-            # Save optimized image
-            new_img.save(image_path, 'JPEG', quality=85, optimize=True)
-            return True
+        return process_image(image_path, max_size=size)
     except Exception as e:
         logging.error(f"Error resizing image: {e}")
+        return image_path
         return False
 
 @app.route('/upload-profile-picture', methods=['POST'])
