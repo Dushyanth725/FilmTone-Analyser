@@ -6,11 +6,24 @@ Creates story-ready images with movie posters and AI-powered overlay text
 import io
 import os
 import requests
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-from typing import Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
 import logging
+from utils.image_utils import process_image, has_pil
 
 logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from PIL import ImageDraw, ImageFilter, ImageFont
+
+    from PIL import Image
+
+ImageType = Union[None, 'Image.Image']
+
+# Define a fallback for Image.Image type annotation
+if Image is not None:
+    ImageType = Image.Image
+else:
+    ImageType = None
 
 class InstagramStoryService:
     def __init__(self):
@@ -28,6 +41,10 @@ class InstagramStoryService:
         """
         Create an Instagram Story image with movie poster and AI-powered overlay text
         """
+        if not has_pil:
+            logger.warning("PIL not available, skipping story image creation")
+            return None
+
         try:
             # Create base canvas
             story_img = Image.new("RGB", self.story_size, self.brand_black)
@@ -38,9 +55,9 @@ class InstagramStoryService:
             # Get and process poster image
             poster_path = movie_data.get('poster_path')
             if poster_path:
-                poster_img = self._get_and_process_poster(poster_path)
-                if poster_img:
-                    story_img.paste(poster_img, self.poster_position)
+                poster_path = process_image(poster_path, max_size=self.poster_size)
+                if poster_path:
+                    story_img.paste(poster_path, self.poster_position)
             
             # Add overlay text
             story_img = self._add_overlay_text(story_img, movie_data, ai_score)
@@ -56,10 +73,10 @@ class InstagramStoryService:
             return img_buffer
             
         except Exception as e:
-            logger.error(f"Error creating story image: {str(e)}")
-            return self._create_fallback_story(movie_data)
+            logger.error(f"Error creating story image: {e}")
+            return None
     
-    def _add_gradient_background(self, img: Image.Image) -> Image.Image:
+    def _add_gradient_background(self, img: ImageType) -> ImageType:
         """Add a subtle gradient background"""
         try:
             # Create gradient from black to dark gray
