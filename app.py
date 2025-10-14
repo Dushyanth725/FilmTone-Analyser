@@ -1,20 +1,14 @@
 import os
 import logging
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_cors import CORS
-from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
+from database import db
 
 # Configure logging for production
 log_level = logging.INFO if os.environ.get('FLASK_ENV') == 'production' else logging.DEBUG
 logging.basicConfig(level=log_level)
-
-class Base(DeclarativeBase):
-    pass
-
-db = SQLAlchemy(model_class=Base)
 
 # Create the app
 app = Flask(__name__)
@@ -51,3 +45,6 @@ with app.app_context():
     # Create all database tables
     db.create_all()
     logging.info("Database tables created")
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
