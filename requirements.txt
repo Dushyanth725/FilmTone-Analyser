@@ -55,6 +55,6 @@ google-auth-oauthlib
 firebase-admin
 flask-login
 flask-wtf
-twilio
-openai
-pillow
+twilio==9.8.4
+openai==2.3.0
+Pillow==11.3.0

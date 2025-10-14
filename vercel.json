@@ -5,14 +5,29 @@
             "src": "app.py",
             "use": "@vercel/python",
             "config": {
-                "runtime": "python3.12"
+                "runtime": "python3.12",
+                "maxLambdaSize": "15mb",
+                "installCommand": "pip install -r requirements.txt"
             }
+        },
+        {
+            "src": "static/**",
+            "use": "@vercel/static"
         }
     ],
     "routes": [
         {
+            "src": "/static/(.*)",
+            "dest": "/static/$1"
+        },
+        {
             "src": "/(.*)",
-            "dest": "app.py"
+            "dest": "/app.py"
         }
-    ]
+    ],
+    "env": {
+        "FLASK_ENV": "production",
+        "FLASK_APP": "app.py",
+        "PYTHONPATH": "."
+    }
 }
