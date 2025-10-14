@@ -12,18 +12,14 @@ from utils.image_utils import process_image, has_pil
 
 logger = logging.getLogger(__name__)
 
-if TYPE_CHECKING:
-    from PIL import ImageDraw, ImageFilter, ImageFont
-
-    from PIL import Image
+try:
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    HAS_PIL = True
+except ImportError:
+    Image = ImageDraw = ImageFilter = ImageFont = None
+    HAS_PIL = False
 
 ImageType = Union[None, 'Image.Image']
-
-# Define a fallback for Image.Image type annotation
-if Image is not None:
-    ImageType = Image.Image
-else:
-    ImageType = None
 
 class InstagramStoryService:
     def __init__(self):
@@ -93,8 +89,8 @@ class InstagramStoryService:
         except:
             return img
     
-    def _get_and_process_poster(self, poster_path: str) -> Optional[Image.Image]:
-        """Download and process movie poster"""
+    def _get_and_process_poster(self, poster_path: str) -> ImageType:
+        """Download and process the movie poster"""
         if not poster_path:
             return None
             
@@ -122,7 +118,7 @@ class InstagramStoryService:
             logger.warning(f"Could not load poster: {str(e)}")
             return None
     
-    def _add_poster_effects(self, poster: Image.Image) -> Image.Image:
+    def _add_poster_effects(self, poster: ImageType) -> ImageType:
         """Add visual effects to the poster"""
         try:
             # Create a slightly larger canvas for shadow
@@ -146,8 +142,8 @@ class InstagramStoryService:
         except:
             return poster
     
-    def _add_overlay_text(self, img: Image.Image, movie_data: Dict, ai_score: Optional[int]) -> Image.Image:
-        """Add AI-powered overlay text"""
+    def _add_overlay_text(self, img: ImageType, movie_data: Dict, ai_score: Optional[int]) -> ImageType:
+        """Add text overlay to the image"""
         draw = ImageDraw.Draw(img)
         
         try:
@@ -202,8 +198,8 @@ class InstagramStoryService:
         
         return img
     
-    def _add_branding(self, img: Image.Image) -> Image.Image:
-        """Add ROLLIT branding to the story"""
+    def _add_branding(self, img: ImageType) -> ImageType:
+        """Add branding elements to the image"""
         draw = ImageDraw.Draw(img)
         
         try:

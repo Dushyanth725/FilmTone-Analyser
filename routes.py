@@ -15,6 +15,7 @@ from services.tmdb_service import TMDBService
 from services.gemini_service import GeminiService
 from services.instagram_story_service import instagram_story_service
 from services.cinematic_theme_service import CinematicThemeService
+from services.sms_service import sms_service
 from api_protection import secure_api_endpoint, security_manager, protected_api_endpoint, public_api_endpoint
 import admin_dashboard  # Import admin dashboard routes
 # Simple authentication without external services
